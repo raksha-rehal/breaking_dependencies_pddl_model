@@ -1,0 +1,14 @@
+case_prefix,field,value,note
+ed7fbdd75a,claude_recovery,keep-old-version,maven-artifact stayed on 3.9.x; PR left open until 2026; moved to 3.10.0 only in Nov 2026
+d3c95ff17d,claude_recovery,adopt-with-build-changes,developer's own PR #107 (same day) adopted 2.13.3 via jackson-bom; pom.xml only
+164ee160ad,claude_recovery,adopt-with-code-changes,PR closed; Spring Boot 3 adopted 2023-05-15 (142 d) in a Jakarta EE migration with source changes (#356)
+f6aa805900,claude_recovery,keep-old-version,adjudicated (coder 2 right): jquery3-api still 3.6.0-4 at day 180 and humans active; later BOM management is outside the window
+d4b00540f9,claude_recovery,keep-old-version,adjudicated (coder 2 right): slf4j-api still 1.7.36 at day 180 and humans active
+9069046236,claude_recovery,wait-for-upstream-patch,adjudicated (both coders revised): log4j-core pin replaced within 23 d by log4j-bom 2.17.1 (newer than breaking 2.16.0); pom only
+3f30dfff61,claude_recovery,adopt-with-code-changes,adjudicated (coder 2 right): 2.0.0 adopted next day with 'move javax. to jakarta.' and 'fix compilation' commits (a411e53)
+9c0f1348f8,claude_recovery,keep-old-version,manual: h2 still 1.3.175 in both poms at day 0/30/90/180; humans active
+433fbc0ee1,claude_recovery,keep-old-version,manual: spring-core managed by spring-boot-starter-parent 2.7.x (Spring 5) through day 180 (2.7.15); never 6.x in window
+b2b18584e7,claude_recovery,keep-old-version,manual: spring-context moved within pom; 5.3.23 -> 5.3.25 (old line) by day 30, still 5.3.25 at day 180
+fcac4926cf,claude_recovery,keep-old-version,manual: slf4j-api still 1.7.36 at day 0/30/90/180; humans active
+165381d26b,claude_recovery,adopt-with-code-changes,adjudicated (coder 2 right): javaparser 3.24 bumped 2022-01-10 (166703e4) with same-day 'fix test after javaparser bump' touching DSN.java (99354ffb)
+17f2bcaaba,claude_recovery,adopt-with-code-changes,adjudicated (coder 2 right): tinspin 2.0.0 (newer than breaking 1.8.0) adopted day 9 with source changes (2a6bebe via dev-branch merge); classifier missed it

@@ -1,0 +1,715 @@
+{
+  "n_cases": 120,
+  "n_projects": 86,
+  "n_by_round": {
+    "1": 99,
+    "2": 21
+  },
+  "recovery_identified": {
+    "n": 93,
+    "pct": 77.5,
+    "note": "excludes unclear and no-response"
+  },
+  "failure_states": [
+    {
+      "code": "runtime.linkage-error",
+      "n": 20,
+      "pct": 16.7
+    },
+    {
+      "code": "api.package-removed",
+      "n": 14,
+      "pct": 11.7
+    },
+    {
+      "code": "toolchain.binary-version",
+      "n": 13,
+      "pct": 10.8
+    },
+    {
+      "code": "runtime.behaviour-change",
+      "n": 12,
+      "pct": 10.0
+    },
+    {
+      "code": "api.symbol-removed",
+      "n": 11,
+      "pct": 9.2
+    },
+    {
+      "code": "enforcer.platform-version",
+      "n": 10,
+      "pct": 8.3
+    },
+    {
+      "code": "enforcer.upper-bound",
+      "n": 8,
+      "pct": 6.7
+    },
+    {
+      "code": "api.signature-changed",
+      "n": 6,
+      "pct": 5.0
+    },
+    {
+      "code": "runtime.class-cast",
+      "n": 3,
+      "pct": 2.5
+    },
+    {
+      "code": "enforcer.convergence",
+      "n": 3,
+      "pct": 2.5
+    },
+    {
+      "code": "werror.deprecation",
+      "n": 3,
+      "pct": 2.5
+    },
+    {
+      "code": "api.type-hierarchy-changed",
+      "n": 3,
+      "pct": 2.5
+    },
+    {
+      "code": "enforcer.java-or-maven-version",
+      "n": 2,
+      "pct": 1.7
+    },
+    {
+      "code": "test.fork-crashed",
+      "n": 2,
+      "pct": 1.7
+    },
+    {
+      "code": "lock.version-mismatch",
+      "n": 2,
+      "pct": 1.7
+    },
+    {
+      "code": "resolution.managed-version-missing",
+      "n": 2,
+      "pct": 1.7
+    },
+    {
+      "code": "runtime.serialization",
+      "n": 2,
+      "pct": 1.7
+    },
+    {
+      "code": "enforcer.duplicate-classes",
+      "n": 1,
+      "pct": 0.8
+    },
+    {
+      "code": "api.exception-changed",
+      "n": 1,
+      "pct": 0.8
+    },
+    {
+      "code": "build.annotation-processor",
+      "n": 1,
+      "pct": 0.8
+    },
+    {
+      "code": "resolution.artifact-unavailable",
+      "n": 1,
+      "pct": 0.8
+    }
+  ],
+  "n_failure_states": 21,
+  "failure_families": [
+    {
+      "code": "runtime",
+      "n": 37,
+      "pct": 30.8
+    },
+    {
+      "code": "api",
+      "n": 35,
+      "pct": 29.2
+    },
+    {
+      "code": "enforcer",
+      "n": 24,
+      "pct": 20.0
+    },
+    {
+      "code": "toolchain",
+      "n": 13,
+      "pct": 10.8
+    },
+    {
+      "code": "werror",
+      "n": 3,
+      "pct": 2.5
+    },
+    {
+      "code": "resolution",
+      "n": 3,
+      "pct": 2.5
+    },
+    {
+      "code": "test",
+      "n": 2,
+      "pct": 1.7
+    },
+    {
+      "code": "lock",
+      "n": 2,
+      "pct": 1.7
+    },
+    {
+      "code": "build",
+      "n": 1,
+      "pct": 0.8
+    }
+  ],
+  "recoveries": [
+    {
+      "code": "keep-old-version",
+      "n": 45,
+      "pct": 37.5
+    },
+    {
+      "code": "no-response",
+      "n": 22,
+      "pct": 18.3
+    },
+    {
+      "code": "adopt-with-code-changes",
+      "n": 15,
+      "pct": 12.5
+    },
+    {
+      "code": "adopt-with-build-changes",
+      "n": 14,
+      "pct": 11.7
+    },
+    {
+      "code": "wait-for-upstream-patch",
+      "n": 13,
+      "pct": 10.8
+    },
+    {
+      "code": "remove-dependency",
+      "n": 6,
+      "pct": 5.0
+    },
+    {
+      "code": "unclear",
+      "n": 5,
+      "pct": 4.2
+    }
+  ],
+  "n_recovery_actions": 5,
+  "non_adopt_share_of_identified": 68.8,
+  "n_no_response": 22,
+  "n_unclear": 5,
+  "window_sensitivity": {
+    "90d": [
+      {
+        "code": "keep-old-version",
+        "n": 55,
+        "pct": 45.8
+      },
+      {
+        "code": "no-response",
+        "n": 22,
+        "pct": 18.3
+      },
+      {
+        "code": "adopt-with-code-changes",
+        "n": 13,
+        "pct": 10.8
+      },
+      {
+        "code": "adopt-with-build-changes",
+        "n": 13,
+        "pct": 10.8
+      },
+      {
+        "code": "wait-for-upstream-patch",
+        "n": 10,
+        "pct": 8.3
+      },
+      {
+        "code": "unclear",
+        "n": 5,
+        "pct": 4.2
+      },
+      {
+        "code": "remove-dependency",
+        "n": 2,
+        "pct": 1.7
+      }
+    ],
+    "180d": [
+      {
+        "code": "keep-old-version",
+        "n": 45,
+        "pct": 37.5
+      },
+      {
+        "code": "no-response",
+        "n": 22,
+        "pct": 18.3
+      },
+      {
+        "code": "adopt-with-code-changes",
+        "n": 15,
+        "pct": 12.5
+      },
+      {
+        "code": "adopt-with-build-changes",
+        "n": 14,
+        "pct": 11.7
+      },
+      {
+        "code": "wait-for-upstream-patch",
+        "n": 13,
+        "pct": 10.8
+      },
+      {
+        "code": "remove-dependency",
+        "n": 6,
+        "pct": 5.0
+      },
+      {
+        "code": "unclear",
+        "n": 5,
+        "pct": 4.2
+      }
+    ],
+    "365d": [
+      {
+        "code": "keep-old-version",
+        "n": 34,
+        "pct": 28.3
+      },
+      {
+        "code": "wait-for-upstream-patch",
+        "n": 20,
+        "pct": 16.7
+      },
+      {
+        "code": "no-response",
+        "n": 19,
+        "pct": 15.8
+      },
+      {
+        "code": "adopt-with-code-changes",
+        "n": 19,
+        "pct": 15.8
+      },
+      {
+        "code": "adopt-with-build-changes",
+        "n": 14,
+        "pct": 11.7
+      },
+      {
+        "code": "remove-dependency",
+        "n": 9,
+        "pct": 7.5
+      },
+      {
+        "code": "unclear",
+        "n": 5,
+        "pct": 4.2
+      }
+    ],
+    "none": [
+      {
+        "code": "keep-old-version",
+        "n": 26,
+        "pct": 21.7
+      },
+      {
+        "code": "adopt-with-code-changes",
+        "n": 22,
+        "pct": 18.3
+      },
+      {
+        "code": "wait-for-upstream-patch",
+        "n": 21,
+        "pct": 17.5
+      },
+      {
+        "code": "no-response",
+        "n": 18,
+        "pct": 15.0
+      },
+      {
+        "code": "adopt-with-build-changes",
+        "n": 16,
+        "pct": 13.3
+      },
+      {
+        "code": "remove-dependency",
+        "n": 12,
+        "pct": 10.0
+      },
+      {
+        "code": "unclear",
+        "n": 5,
+        "pct": 4.2
+      }
+    ]
+  },
+  "saturation": [
+    {
+      "batch": 1,
+      "cases": 10,
+      "new_states": 7,
+      "new_recoveries": 4,
+      "cum_states": 7,
+      "cum_recoveries": 4,
+      "new_families": 4,
+      "cum_families": 4,
+      "new_state_codes": [
+        "api.package-removed",
+        "api.signature-changed",
+        "enforcer.java-or-maven-version",
+        "enforcer.platform-version",
+        "runtime.behaviour-change",
+        "runtime.linkage-error",
+        "toolchain.binary-version"
+      ],
+      "new_recovery_codes": [
+        "adopt-with-code-changes",
+        "keep-old-version",
+        "remove-dependency",
+        "wait-for-upstream-patch"
+      ]
+    },
+    {
+      "batch": 2,
+      "cases": 20,
+      "new_states": 2,
+      "new_recoveries": 1,
+      "cum_states": 9,
+      "cum_recoveries": 5,
+      "new_families": 0,
+      "cum_families": 4,
+      "new_state_codes": [
+        "api.symbol-removed",
+        "runtime.class-cast"
+      ],
+      "new_recovery_codes": [
+        "adopt-with-build-changes"
+      ]
+    },
+    {
+      "batch": 3,
+      "cases": 30,
+      "new_states": 2,
+      "new_recoveries": 0,
+      "cum_states": 11,
+      "cum_recoveries": 5,
+      "new_families": 0,
+      "cum_families": 4,
+      "new_state_codes": [
+        "enforcer.duplicate-classes",
+        "enforcer.upper-bound"
+      ],
+      "new_recovery_codes": []
+    },
+    {
+      "batch": 4,
+      "cases": 40,
+      "new_states": 2,
+      "new_recoveries": 0,
+      "cum_states": 13,
+      "cum_recoveries": 5,
+      "new_families": 1,
+      "cum_families": 5,
+      "new_state_codes": [
+        "enforcer.convergence",
+        "werror.deprecation"
+      ],
+      "new_recovery_codes": []
+    },
+    {
+      "batch": 5,
+      "cases": 50,
+      "new_states": 3,
+      "new_recoveries": 0,
+      "cum_states": 16,
+      "cum_recoveries": 5,
+      "new_families": 2,
+      "cum_families": 7,
+      "new_state_codes": [
+        "api.exception-changed",
+        "lock.version-mismatch",
+        "test.fork-crashed"
+      ],
+      "new_recovery_codes": []
+    },
+    {
+      "batch": 6,
+      "cases": 60,
+      "new_states": 1,
+      "new_recoveries": 0,
+      "cum_states": 17,
+      "cum_recoveries": 5,
+      "new_families": 1,
+      "cum_families": 8,
+      "new_state_codes": [
+        "resolution.managed-version-missing"
+      ],
+      "new_recovery_codes": []
+    },
+    {
+      "batch": 7,
+      "cases": 70,
+      "new_states": 2,
+      "new_recoveries": 0,
+      "cum_states": 19,
+      "cum_recoveries": 5,
+      "new_families": 1,
+      "cum_families": 9,
+      "new_state_codes": [
+        "api.type-hierarchy-changed",
+        "build.annotation-processor"
+      ],
+      "new_recovery_codes": []
+    },
+    {
+      "batch": 8,
+      "cases": 80,
+      "new_states": 1,
+      "new_recoveries": 0,
+      "cum_states": 20,
+      "cum_recoveries": 5,
+      "new_families": 0,
+      "cum_families": 9,
+      "new_state_codes": [
+        "runtime.serialization"
+      ],
+      "new_recovery_codes": []
+    },
+    {
+      "batch": 9,
+      "cases": 90,
+      "new_states": 1,
+      "new_recoveries": 0,
+      "cum_states": 21,
+      "cum_recoveries": 5,
+      "new_families": 0,
+      "cum_families": 9,
+      "new_state_codes": [
+        "resolution.artifact-unavailable"
+      ],
+      "new_recovery_codes": []
+    },
+    {
+      "batch": 10,
+      "cases": 100,
+      "new_states": 0,
+      "new_recoveries": 0,
+      "cum_states": 21,
+      "cum_recoveries": 5,
+      "new_families": 0,
+      "cum_families": 9,
+      "new_state_codes": [],
+      "new_recovery_codes": []
+    },
+    {
+      "batch": 11,
+      "cases": 110,
+      "new_states": 0,
+      "new_recoveries": 0,
+      "cum_states": 21,
+      "cum_recoveries": 5,
+      "new_families": 0,
+      "cum_families": 9,
+      "new_state_codes": [],
+      "new_recovery_codes": []
+    },
+    {
+      "batch": 12,
+      "cases": 120,
+      "new_states": 0,
+      "new_recoveries": 0,
+      "cum_states": 21,
+      "cum_recoveries": 5,
+      "new_families": 0,
+      "cum_families": 9,
+      "new_state_codes": [],
+      "new_recovery_codes": []
+    }
+  ],
+  "state_family_x_recovery": {
+    "keep-old-version": {
+      "Runtime error": 14,
+      "API change": 12,
+      "Enforcer rule": 7,
+      "Toolchain / bytecode": 9,
+      "Resolution": 0,
+      "Warnings as errors": 2,
+      "Lock file": 0,
+      "Test failure": 1,
+      "Build plugin": 0
+    },
+    "wait-for-upstream-patch": {
+      "Runtime error": 6,
+      "API change": 2,
+      "Enforcer rule": 2,
+      "Toolchain / bytecode": 0,
+      "Resolution": 1,
+      "Warnings as errors": 0,
+      "Lock file": 1,
+      "Test failure": 0,
+      "Build plugin": 1
+    },
+    "remove-dependency": {
+      "Runtime error": 3,
+      "API change": 2,
+      "Enforcer rule": 1,
+      "Toolchain / bytecode": 0,
+      "Resolution": 0,
+      "Warnings as errors": 0,
+      "Lock file": 0,
+      "Test failure": 0,
+      "Build plugin": 0
+    },
+    "adopt-with-build-changes": {
+      "Runtime error": 2,
+      "API change": 1,
+      "Enforcer rule": 9,
+      "Toolchain / bytecode": 1,
+      "Resolution": 0,
+      "Warnings as errors": 0,
+      "Lock file": 1,
+      "Test failure": 0,
+      "Build plugin": 0
+    },
+    "adopt-with-code-changes": {
+      "Runtime error": 1,
+      "API change": 12,
+      "Enforcer rule": 1,
+      "Toolchain / bytecode": 0,
+      "Resolution": 1,
+      "Warnings as errors": 0,
+      "Lock file": 0,
+      "Test failure": 0,
+      "Build plugin": 0
+    },
+    "no-response": {
+      "Runtime error": 11,
+      "API change": 3,
+      "Enforcer rule": 4,
+      "Toolchain / bytecode": 3,
+      "Resolution": 1,
+      "Warnings as errors": 0,
+      "Lock file": 0,
+      "Test failure": 0,
+      "Build plugin": 0
+    },
+    "unclear": {
+      "Runtime error": 0,
+      "API change": 3,
+      "Enforcer rule": 0,
+      "Toolchain / bytecode": 0,
+      "Resolution": 0,
+      "Warnings as errors": 1,
+      "Lock file": 0,
+      "Test failure": 1,
+      "Build plugin": 0
+    }
+  },
+  "agreement": {
+    "note": "second labeller = a different LLM (Claude Sonnet), same codebook, blind to these labels; not human agreement",
+    "blind": {
+      "round1": {
+        "n_cases": 99,
+        "failure_state": {
+          "n": 99,
+          "kappa": 0.792,
+          "raw_agreement_pct": 80.8
+        },
+        "failure_family": {
+          "n": 99,
+          "kappa": 0.885,
+          "raw_agreement_pct": 90.9
+        },
+        "recovery": {
+          "n": 99,
+          "kappa": 0.818,
+          "raw_agreement_pct": 85.9
+        },
+        "date": "2026-11-18",
+        "codebook": "v1",
+        "cases": "orders 1-99"
+      },
+      "round2": {
+        "n_cases": 21,
+        "failure_state": {
+          "n": 21,
+          "kappa": 0.776,
+          "raw_agreement_pct": 81.0
+        },
+        "failure_family": {
+          "n": 21,
+          "kappa": 1.0,
+          "raw_agreement_pct": 100.0
+        },
+        "recovery": {
+          "n": 21,
+          "kappa": 0.876,
+          "raw_agreement_pct": 90.5
+        },
+        "date": "2026-11-19",
+        "codebook": "v2",
+        "cases": "orders 100-120"
+      }
+    },
+    "adjudicated": {
+      "n_cases": 120,
+      "failure_state": {
+        "n": 120,
+        "kappa": 0.854,
+        "raw_agreement_pct": 86.7
+      },
+      "failure_family": {
+        "n": 120,
+        "kappa": 0.978,
+        "raw_agreement_pct": 98.3
+      },
+      "recovery": {
+        "n": 120,
+        "kappa": 0.947,
+        "raw_agreement_pct": 95.8
+      },
+      "coder2_codes_not_in_labels": [
+        "runtime.init-error"
+      ]
+    }
+  },
+  "recovery_by_bump_category": {
+    "test": "chi-square",
+    "table": {
+      "COMPILATION_FAILURE": {
+        "False": 26,
+        "True": 14
+      },
+      "ENFORCER_FAILURE": {
+        "False": 10,
+        "True": 10
+      },
+      "OTHER": {
+        "False": 4,
+        "True": 2
+      },
+      "TEST_FAILURE": {
+        "False": 24,
+        "True": 3
+      }
+    },
+    "statistic": 8.654,
+    "p": 0.03426910195281156,
+    "alpha": 0.01,
+    "significant": false,
+    "caveat": "cases are clustered by project (max 2 per project); treat p as approximate"
+  }
+}

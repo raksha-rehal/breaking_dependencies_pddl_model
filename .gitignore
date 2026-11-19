@@ -1,0 +1,10 @@
+.ipynb_checkpoints/
+__pycache__/
+*.pyc
+# large artefacts live outside the repo (BUMP checkout, project clones)
+clones/
+bump/
+transcripts/
+# local working notes and Claude Code settings
+CLAUDE.md
+.claude/
