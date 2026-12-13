@@ -7,6 +7,7 @@
     (broken proj)
     (rule-violated dep)
     (= (total-cost) 0)
+    (used-directly-in-code proj dep)
     (= (cost-keep dep) 96)
     (= (cost-wait dep) 213)
     (= (cost-remove dep) 528)

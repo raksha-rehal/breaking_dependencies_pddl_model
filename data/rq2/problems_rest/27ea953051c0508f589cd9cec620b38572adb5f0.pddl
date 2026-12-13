@@ -8,6 +8,7 @@
     (rule-violated dep)
     (= (total-cost) 0)
     (newer-version-available dep)
+    (used-directly-in-code proj dep)
     (= (cost-keep dep) 96)
     (= (cost-wait dep) 273)
     (= (cost-remove dep) 526)

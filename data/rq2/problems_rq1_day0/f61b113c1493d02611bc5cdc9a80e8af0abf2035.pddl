@@ -8,6 +8,7 @@
     (runtime-broken dep)
     (= (total-cost) 0)
     (used-directly-in-code proj dep)
+    (small-code-footprint dep)
     (= (cost-keep dep) 51)
     (= (cost-wait dep) 158)
     (= (cost-remove dep) 252)

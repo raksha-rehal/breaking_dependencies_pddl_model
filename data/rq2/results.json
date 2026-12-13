@@ -1,0 +1,121 @@
+{
+  "main_rq1": {
+    "n": 84,
+    "planner_match": 50,
+    "planner_pct": 59.5,
+    "baseline_match": 47,
+    "baseline_pct": 56.0,
+    "developer_allowed": 83,
+    "mcnemar": {
+      "only_planner": 9,
+      "only_baseline": 6,
+      "p": 0.6072
+    },
+    "planner_choices": {
+      "keep-old-version": 66,
+      "adopt-with-build-changes": 18
+    }
+  },
+  "rest_451_auto_labels": {
+    "n": 238,
+    "planner_match": 121,
+    "planner_pct": 50.8,
+    "baseline_match": 117,
+    "baseline_pct": 49.2,
+    "developer_allowed": 227,
+    "mcnemar": {
+      "only_planner": 23,
+      "only_baseline": 19,
+      "p": 0.644
+    },
+    "planner_choices": {
+      "keep-old-version": 184,
+      "adopt-with-build-changes": 54
+    }
+  },
+  "rq1_day0_newer_version": {
+    "n": 84,
+    "planner_match": 50,
+    "planner_pct": 59.5,
+    "baseline_match": 47,
+    "baseline_pct": 56.0,
+    "developer_allowed": 74,
+    "mcnemar": {
+      "only_planner": 9,
+      "only_baseline": 6,
+      "p": 0.6072
+    },
+    "planner_choices": {
+      "keep-old-version": 66,
+      "adopt-with-build-changes": 18
+    }
+  },
+  "variants": {
+    "rest_family+foot": 102,
+    "rest_family+size+foot": 102,
+    "rest_family+size": 119,
+    "rest_family": 121,
+    "rq1_family+foot": 45,
+    "rq1_family+size+foot": 37,
+    "rq1_family+size": 48,
+    "rq1_family": 50
+  },
+  "per_family": {
+    "api-broken": {
+      "n": 26,
+      "planner_match": 14,
+      "baseline_match": 14
+    },
+    "build-tool-broken": {
+      "n": 1,
+      "planner_match": 0,
+      "baseline_match": 0
+    },
+    "lock-stale": {
+      "n": 2,
+      "planner_match": 1,
+      "baseline_match": 1
+    },
+    "rule-violated": {
+      "n": 18,
+      "planner_match": 9,
+      "baseline_match": 6
+    },
+    "runtime-broken": {
+      "n": 24,
+      "planner_match": 15,
+      "baseline_match": 15
+    },
+    "toolchain-mismatch": {
+      "n": 9,
+      "planner_match": 8,
+      "baseline_match": 8
+    },
+    "unresolvable": {
+      "n": 2,
+      "planner_match": 1,
+      "baseline_match": 1
+    },
+    "warnings-fatal": {
+      "n": 2,
+      "planner_match": 2,
+      "baseline_match": 2
+    }
+  },
+  "mismatches": {
+    "n": 34,
+    "by_cause": {
+      "missing-fact": 33,
+      "precondition-too-strict": 1
+    },
+    "by_developer_vs_planner": {
+      "adopt-with-code-changes -> keep-old-version": 11,
+      "wait-for-upstream-patch -> keep-old-version": 8,
+      "keep-old-version -> adopt-with-build-changes": 6,
+      "adopt-with-build-changes -> keep-old-version": 4,
+      "remove-dependency -> keep-old-version": 2,
+      "wait-for-upstream-patch -> adopt-with-build-changes": 2,
+      "adopt-with-code-changes -> adopt-with-build-changes": 1
+    }
+  }
+}

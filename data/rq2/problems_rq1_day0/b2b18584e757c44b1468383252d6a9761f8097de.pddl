@@ -8,6 +8,8 @@
     (toolchain-mismatch dep)
     (= (total-cost) 0)
     (used-directly-in-code proj dep)
+    (major-update dep)
+    (small-code-footprint dep)
     (= (cost-keep dep) 25)
     (= (cost-wait dep) 338)
     (= (cost-remove dep) 468)

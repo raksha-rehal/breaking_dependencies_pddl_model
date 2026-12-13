@@ -26,6 +26,9 @@
     (unresolvable ?d - dependency)          ; resolution.* : artifact can't be downloaded
     (warnings-fatal ?d - dependency)        ; werror.*     : new warnings treated as errors
     (build-tool-broken ?d - dependency)     ; build.*      : a build plugin step fails
+    ; context facts (v2): they don't gate actions, they select which cost table applies
+    (major-update ?d - dependency)          ; the update crosses a major version
+    (small-code-footprint ?d - dependency)  ; only 1-2 project files import the library
     (broken ?p - project)
     (build-passing ?p - project))
 

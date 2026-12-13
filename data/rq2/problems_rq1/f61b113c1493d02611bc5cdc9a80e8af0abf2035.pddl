@@ -9,6 +9,7 @@
     (= (total-cost) 0)
     (newer-version-available dep)
     (used-directly-in-code proj dep)
+    (small-code-footprint dep)
     (= (cost-keep dep) 51)
     (= (cost-wait dep) 158)
     (= (cost-remove dep) 252)

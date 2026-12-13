@@ -7,6 +7,9 @@ Usage: python planning/make_problems.py <labels_csv> <evidence_jsonl> <maven_ver
   or data/rq2/labels_auto.csv, data/rq2/evidence.jsonl).
 <train_labels_csv>: hand-checked RQ1 labels the costs are learned from (data/rq1/labels.csv).
   A case's own project is always left out of its cost table (leave-one-project-out).
+--context: what the costs are learned per. family (v1) = failure family; +size adds major vs
+  not-major update; +foot adds the code footprint (none / small = 1-2 importing files / large /
+  unknown). Each finer level backs off to the coarser one when it has few cases.
 --newer window (main): (newer-version-available d) holds if a stable release newer than the
   breaking version came out within the recovery window after the break; day0: if one already
   existed on the day of the break.
@@ -33,6 +36,7 @@ FAMILY_PRED = {"api": "api-broken", "runtime": "runtime-broken", "test": "runtim
                "plugin": "build-tool-broken"}
 PRERELEASE = re.compile(r"(alpha|beta|rc|cr|milestone|snapshot|preview|ea|incubat|dev)|[-.]m\d|[-.]b\d", re.I)
 A = 3.0
+SMALL_FOOTPRINT = 2  # files importing the library; chosen on the RQ1 cases
 
 
 def family(state):
@@ -43,8 +47,32 @@ def project_of(row):
     return row["project"]
 
 
-def cost_tables(train):
-    """{held-out project: {predicate: {strategy: cost}}}, computed lazily per project."""
+def major(update_type):
+    return "major" if update_type == "major" else "not-major"
+
+
+def footprint(files_using):
+    """How much of the project's code imports the library: none / small (1-2 files) / large."""
+    if files_using in (None, ""):
+        return "unknown"
+    n = int(files_using)
+    return "none" if n == 0 else ("small" if n <= SMALL_FOOTPRINT else "large")
+
+
+def context_keys(fam, size, foot, context):
+    """Increasingly specific cost contexts, e.g. ['api-broken', 'api-broken|major', 'api-broken|major|small']."""
+    keys, cur = [fam], fam
+    for part, val in (("size", size), ("foot", foot)):
+        if part in context:
+            cur = f"{cur}|{val}"
+            keys.append(cur)
+    return keys
+
+
+def cost_tables(train, context=("family",), a_fine=A):
+    """table(project)(keys) -> {strategy: cost}, learned without `project` (leave-one-project-out).
+    Each level of `keys` is smoothed towards the level above it (A pseudo-counts), the top level
+    towards the overall strategy distribution (finer levels use a_fine pseudo-counts)."""
     rows = [r for r in train if r["claude_recovery"] in STRATEGIES]
     cache = {}
 
@@ -55,12 +83,17 @@ def cost_tables(train):
             prior = {s: (tot[s] + 1) / (len(use) + len(STRATEGIES)) for s in STRATEGIES}
             by = collections.defaultdict(collections.Counter)
             for r in use:
-                by[family(r["claude_failure_state"])][r["claude_recovery"]] += 1
-            out = {}
-            for pred in set(FAMILY_PRED.values()):
-                c, n = by[pred], sum(by[pred].values())
-                out[pred] = {s: max(1, round(-100 * math.log((c[s] + A * prior[s]) / (n + A)))) for s in STRATEGIES}
-            cache[project] = out
+                for k in context_keys(family(r["claude_failure_state"]), major(r["update_type"]),
+                                      footprint(r.get("files_using")), context):
+                    by[k][r["claude_recovery"]] += 1
+
+            def costs(keys):
+                p = prior
+                for i, k in enumerate(keys):
+                    c, n, w = by[k], sum(by[k].values()), A if i == 0 else a_fine
+                    p = {s: (c[s] + w * p[s]) / (n + w) for s in STRATEGIES}
+                return {s: max(1, round(-100 * math.log(p[s]))) for s in STRATEGIES}
+            cache[project] = costs
         return cache[project]
     return table
 
@@ -79,13 +112,14 @@ def newer_available(versions, breaking, break_date, mode, window_days):
     return (True, hits[0][1]) if hits else (False, "")
 
 
-def problem(case, fam_pred, newer, used, costs):
+def problem(case, fam_pred, newer, used, costs, extra=()):
     p, d = "proj", "dep"
     init = [f"(uses {p} {d})", f"(broken {p})", f"({fam_pred} {d})", "(= (total-cost) 0)"]
     if newer:
         init.append(f"(newer-version-available {d})")
     if used:
         init.append(f"(used-directly-in-code {p} {d})")
+    init += [f"({x} {d})" for x in extra]
     init += [f"(= ({COST_FN[s]} {d}) {costs[s]})" for s in STRATEGIES]
     body = "\n    ".join(init)
     return (f"; case {case}\n(define (problem case-{case[:10]})\n  (:domain dependency-break-recovery)\n"
@@ -99,12 +133,19 @@ def main():
         ap.add_argument(a)
     ap.add_argument("--newer", choices=["window", "day0"], default="window")
     ap.add_argument("--window-days", type=int, default=90)
+    ap.add_argument("--context", default="family",
+                    help="cost context, '+'-separated: family[+size][+foot] (v1 = family)")
+    ap.add_argument("--smooth", type=float, default=A, help="pseudo-counts pulling the finer contexts towards the coarser one")
     a = ap.parse_args()
     labels = list(csv.DictReader(open(a.labels)))
     ev = {d["case"]: d for d in map(json.loads, open(a.evidence))}
     vers = json.load(open(a.versions))
     use = {d["case"]: d for d in map(json.loads, open(a.code_use))}
-    table = cost_tables(list(csv.DictReader(open(a.train))))
+    context = tuple(a.context.split("+"))
+    train = list(csv.DictReader(open(a.train)))
+    for r in train:  # attach the code-footprint fact to the training rows
+        r["files_using"] = (use.get(r["case"]) or {}).get("files_using")
+    table = cost_tables(train, context, a.smooth)
     os.makedirs(a.out_dir, exist_ok=True)
     facts = []
     for r in labels:
@@ -117,13 +158,15 @@ def main():
         newer, first = newer_available((vers.get(dep) or {}).get("versions"), rec["new_version"], bd, a.newer, a.window_days)
         u = use.get(c, {}).get("used_directly")
         fam = family(r["claude_failure_state"])
-        costs = table(project_of(r))[fam]
+        size, foot = major(r["update_type"]), footprint(use.get(c, {}).get("files_using"))
+        costs = table(project_of(r))(context_keys(fam, size, foot, context))
+        extra = (["major-update"] if size == "major" else []) + (["small-code-footprint"] if foot == "small" else [])
         # unknown facts: assume a newer version is NOT available and the library IS used
         # (the conservative choice: neither unlocks an extra action)
-        open(os.path.join(a.out_dir, c + ".pddl"), "w").write(problem(c, fam, bool(newer), u is not False, costs))
+        open(os.path.join(a.out_dir, c + ".pddl"), "w").write(problem(c, fam, bool(newer), u is not False, costs, extra))
         facts.append({"case": c, "project": r["project"], "family": fam, "developer": r["claude_recovery"],
                       "newer_available": "" if newer is None else int(newer), "first_newer": first,
-                      "used_directly": "" if u is None else int(u),
+                      "used_directly": "" if u is None else int(u), "update_size": size, "footprint": foot,
                       **{f"cost_{s}": costs[s] for s in STRATEGIES}})
     with open(os.path.join(a.out_dir, "facts.csv"), "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(facts[0]))

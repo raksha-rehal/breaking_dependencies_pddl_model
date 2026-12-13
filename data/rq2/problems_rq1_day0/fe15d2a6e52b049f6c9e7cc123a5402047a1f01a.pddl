@@ -7,6 +7,7 @@
     (broken proj)
     (api-broken dep)
     (= (total-cost) 0)
+    (major-update dep)
     (= (cost-keep dep) 61)
     (= (cost-wait dep) 297)
     (= (cost-remove dep) 556)

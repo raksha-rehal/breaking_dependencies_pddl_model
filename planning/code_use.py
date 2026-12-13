@@ -6,8 +6,8 @@ Usage: python planning/code_use.py <cases_csv> <clones_dir> <jar_cache_dir> <out
 
 For each case: download the library's POM and jar (the version before the update) from Maven
 Central, list the Java packages in the jar, and count the project's source files (.java, .kt,
-.groovy, .scala) that import one of them at the breaking commit. A POM-only artifact (BOM,
-parent) or a Maven plugin can't be used from code. Output, one JSON object per case:
+.groovy, .scala) that import one of them at the breaking commit. A Maven plugin can't be used from
+code; a POM-only artifact (BOM, parent) manages other libraries, so it is left undecided. Output, one JSON object per case:
   {"case", "packaging", "n_packages", "files_using", "used_directly", "note"}
 used_directly is None when it couldn't be decided (no clone, no jar, commit missing).
 """
@@ -52,8 +52,12 @@ def check(r, clones, cache):
             break
     pk = re.search(r"<packaging>\s*([\w-]+)\s*</packaging>", open(pom, errors="replace").read()) if pom else None
     out["packaging"] = pk.group(1) if pk else ("jar" if pom else None)
-    if out["packaging"] in ("pom", "maven-plugin"):
-        out.update(used_directly=False, files_using=0, note=f"{out['packaging']} artifact: not usable from code")
+    if out["packaging"] == "maven-plugin":
+        out.update(used_directly=False, files_using=0, note="maven-plugin artifact: not usable from code")
+        return out
+    if out["packaging"] == "pom":
+        # a BOM / parent manages other libraries that the code may well import: undecided
+        out["note"] = "pom artifact (BOM/parent): manages other libraries, undecided"
         return out
     jar = get(base + ".jar", os.path.join(cache, g, a, v, f"{a}-{v}.jar")) if base else None
     if not jar:

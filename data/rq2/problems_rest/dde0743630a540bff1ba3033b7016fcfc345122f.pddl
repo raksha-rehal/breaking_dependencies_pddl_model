@@ -8,6 +8,7 @@
     (runtime-broken dep)
     (= (total-cost) 0)
     (newer-version-available dep)
+    (major-update dep)
     (= (cost-keep dep) 47)
     (= (cost-wait dep) 154)
     (= (cost-remove dep) 315)

@@ -7,6 +7,7 @@
     (broken proj)
     (rule-violated dep)
     (= (total-cost) 0)
+    (major-update dep)
     (= (cost-keep dep) 122)
     (= (cost-wait dep) 208)
     (= (cost-remove dep) 521)

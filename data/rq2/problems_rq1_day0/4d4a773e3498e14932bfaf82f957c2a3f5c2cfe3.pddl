@@ -7,6 +7,7 @@
     (broken proj)
     (runtime-broken dep)
     (= (total-cost) 0)
+    (major-update dep)
     (= (cost-keep dep) 54)
     (= (cost-wait dep) 154)
     (= (cost-remove dep) 248)

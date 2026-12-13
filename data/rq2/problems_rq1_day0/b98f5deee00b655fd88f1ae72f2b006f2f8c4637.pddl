@@ -7,6 +7,7 @@
     (broken proj)
     (unresolvable dep)
     (= (total-cost) 0)
+    (used-directly-in-code proj dep)
     (= (cost-keep dep) 41)
     (= (cost-wait dep) 256)
     (= (cost-remove dep) 365)

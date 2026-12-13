@@ -7,6 +7,7 @@
     (broken proj)
     (toolchain-mismatch dep)
     (= (total-cost) 0)
+    (major-update dep)
     (= (cost-keep dep) 13)
     (= (cost-wait dep) 338)
     (= (cost-remove dep) 468)

@@ -8,6 +8,7 @@
     (lock-stale dep)
     (= (total-cost) 0)
     (newer-version-available dep)
+    (used-directly-in-code proj dep)
     (= (cost-keep dep) 62)
     (= (cost-wait dep) 207)
     (= (cost-remove dep) 337)
