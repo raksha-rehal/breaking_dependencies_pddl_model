@@ -94,7 +94,7 @@ while IFS=$'\t' read -r c dep old new; do
     say "final rebuild in the original BUMP image"
     s=$(date +%s)
     docker run --rm --platform $AMD -v "$d/after:/mnt/after:ro" --entrypoint sh "$base" -c \
-      "rm -rf '$wd' && cp -a /mnt/after '$wd' && cd '$wd' && timeout 30m mvn clean test -B -Dsurefire.timeout=1200" > "$d/rebuild.log" 2>&1
+      "rm -rf '$wd' && cp -a /mnt/after '$wd' && cd '$wd' && timeout -k 60 30m mvn clean test -B -Dsurefire.timeout=1200" > "$d/rebuild.log" 2>&1
     rb=$?; rbs=$(( $(date +%s) - s ))
     if [ $rb -eq 0 ]; then rebuild=pass; elif [ $rb -eq 124 ] || [ $rb -eq 137 ]; then rebuild=timeout; else rebuild=fail; fi
     # control: on a failed rebuild, build the BUMP "-pre" image (before the update; passed in BUMP)
@@ -103,7 +103,7 @@ while IFS=$'\t' read -r c dep old new; do
     if [ $rebuild != pass ]; then
       say "rebuild $rebuild; control build of the pre-update image"
       if [ -f "$OUT/$c/control.result" ]; then control=$(cat "$OUT/$c/control.result"); else
-        docker run --rm --platform $AMD --entrypoint sh "$IMG:$c-pre" -c "timeout 30m mvn clean test -B" > "$OUT/$c/control_pre.log" 2>&1
+        docker run --rm --platform $AMD --entrypoint sh "$IMG:$c-pre" -c "timeout -k 60 30m mvn clean test -B" > "$OUT/$c/control_pre.log" 2>&1
         cr=$?; if [ $cr -eq 0 ]; then control=pre-passes; elif [ $cr -eq 124 ] || [ $cr -eq 137 ]; then control=pre-timeout; else control=pre-fails; fi
         echo $control > "$OUT/$c/control.result"; fi
     fi
