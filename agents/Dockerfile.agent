@@ -1,10 +1,20 @@
-# Agent image for one case: the BUMP breaking image plus Node.js and Claude Code.
-# Built by agents/run_pilot.sh: docker build --build-arg BASE=<bump image> --build-arg CLAUDE_VERSION=<v> ...
-# The Node.js tarball is downloaded on the host and ADDed (auto-extracted), so the BUMP image
-# needs no curl/xz.
+# Agent image for one case, native to the Docker host's CPU (arm64 on Apple Silicon, amd64 on Linux).
+# BUMP images are amd64-only, and Node.js / Claude Code crash under Rosetta emulation (SIGTRAP),
+# so the project and its Maven cache are copied out of the BUMP breaking image into the same
+# toolchain (Java 11 + Maven 3.9.2) built for the native CPU. run_pilot.sh checks that the build
+# still fails here before the agent starts, and the final rebuild runs in the original BUMP image.
+# Built by agents/run_pilot.sh with --build-arg BASE=<bump image> WD=<workdir> M2=<maven cache dir> CLAUDE_VERSION=<v>
 ARG BASE
-FROM ${BASE}
+FROM --platform=linux/amd64 ${BASE} AS bump
+
+FROM maven:3.9.2-eclipse-temurin-11
+ARG WD
+ARG M2=/root/.m2
 ARG CLAUDE_VERSION=latest
+COPY --from=bump ${M2} /root/.m2
+COPY --from=bump ${WD} ${WD}
+WORKDIR ${WD}
+# node.tar.gz: Node.js for the host CPU, downloaded by run_pilot.sh (ADD auto-extracts it)
 ADD node.tar.gz /opt/
 RUN ln -s /opt/node-*/bin/node /usr/local/bin/node && ln -s /opt/node-*/bin/npm /usr/local/bin/npm \
  && npm install -g --silent @anthropic-ai/claude-code@${CLAUDE_VERSION} \

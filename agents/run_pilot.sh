@@ -14,7 +14,8 @@
 # before/ + after/ (project source), diff.patch, rebuild.log, flags.json. One row per run in
 # <out_dir>/results.csv: wall time, turns, cost, tokens, agent exit, rebuild result, silent-fix flags,
 # and the agent's own STRATEGY line (labelled later with the RQ1 codebook).
-# Protocol (CLAUDE.md): same prompt, same budget, inside the breaking image, network to Maven
+# Protocol (CLAUDE.md): same prompt, same budget, the breaking project + Maven cache from the BUMP
+# image (in a native Java 11 / Maven 3.9.2 image; see Dockerfile.agent), network to Maven
 # Central allowed, rebuild in a fresh container.
 set -u
 CASES=$1; OUT=$2; FIRST=${3:-0}
@@ -22,16 +23,18 @@ MODEL=${MODEL:-claude-sonnet-5-5}; MAX_TURNS=${MAX_TURNS:-60}; TIMEOUT_MIN=${TIM
 HERE=$(cd "$(dirname "$0")" && pwd)
 IMG=ghcr.io/chains-project/breaking-updates
 NODE=v20.18.1
-export DOCKER_DEFAULT_PLATFORM=linux/amd64     # BUMP images are amd64; Rosetta on Apple Silicon
+AMD=linux/amd64   # BUMP images are amd64-only (run via Rosetta on Apple Silicon); the agent image is native
 if [ -z "${ANTHROPIC_API_KEY:-}" ] && [ -z "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then
   echo "Set ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN first (see header)."; exit 1
 fi
 mkdir -p "$OUT/.ctx"; OUT=$(cd "$OUT" && pwd)
 CV=$(claude --version 2>/dev/null | awk '{print $1}'); CV=${CV:-latest}
-[ -f "$OUT/.ctx/node.tar.gz" ] || curl -fsSL "https://nodejs.org/dist/$NODE/node-$NODE-linux-x64.tar.gz" -o "$OUT/.ctx/node.tar.gz" || { echo "node download failed"; exit 1; }
+case $(docker version --format '{{.Server.Arch}}') in arm64|aarch64) NARCH=arm64 ;; *) NARCH=x64 ;; esac
+[ -f "$OUT/.ctx/node-$NARCH.tar.gz" ] || curl -fsSL "https://nodejs.org/dist/$NODE/node-$NODE-linux-$NARCH.tar.gz" -o "$OUT/.ctx/node-$NARCH.tar.gz" || { echo "node download failed"; exit 1; }
+cp "$OUT/.ctx/node-$NARCH.tar.gz" "$OUT/.ctx/node.tar.gz"
 cp "$HERE/Dockerfile.agent" "$OUT/.ctx/Dockerfile"
 RES="$OUT/results.csv"
-[ -f "$RES" ] || echo "case,run,model,claude_code,wall_s,turns,cost_usd,input_tokens,output_tokens,cache_read_tokens,agent_status,rebuild,rebuild_s,silent_suspected,flags,changed_build,changed_main,changed_test,strategy" > "$RES"
+[ -f "$RES" ] || echo "case,run,model,claude_code,baseline,wall_s,turns,cost_usd,input_tokens,output_tokens,cache_read_tokens,agent_status,rebuild,rebuild_s,silent_suspected,flags,changed_build,changed_main,changed_test,strategy" > "$RES"
 
 python3 - "$CASES" "$FIRST" > "$OUT/.todo" <<'PY'
 import csv, sys
@@ -46,10 +49,17 @@ echo "pilot: $TOTAL runs, model $MODEL, Claude Code $CV, max $MAX_TURNS turns / 
 
 while IFS=$'\t' read -r c dep old new; do
   base="$IMG:$c-breaking"
-  docker pull -q "$base" >/dev/null || { echo "$c: pull failed"; continue; }
+  docker pull -q --platform $AMD "$base" >/dev/null || { echo "$c: pull failed"; continue; }
   wd=$(docker image inspect "$base" --format '{{.Config.WorkingDir}}')
-  docker build -q -t "bump-agent:$c" --build-arg BASE="$base" --build-arg CLAUDE_VERSION="$CV" "$OUT/.ctx" >/dev/null \
-    || { echo "$c: agent image build failed"; continue; }
+  m2=$(docker run --rm --platform $AMD --entrypoint sh "$base" -c 'ls -d "$HOME/.m2" /root/.m2 2>/dev/null | head -1')
+  docker build -q -t "bump-agent:$c" --build-arg BASE="$base" --build-arg WD="$wd" --build-arg M2="${m2:-/root/.m2}" \
+    --build-arg CLAUDE_VERSION="$CV" "$OUT/.ctx" > "$OUT/.build-$c.log" 2>&1 \
+    || { echo "$c: agent image build failed (see $OUT/.build-$c.log)"; tail -5 "$OUT/.build-$c.log"; continue; }
+  # fidelity check: the copied project must still fail in the native image (offline, like BUMP)
+  mkdir -p "$OUT/$c"
+  docker run --rm --network none "bump-agent:$c" sh -c 'mvn -o clean test -B' > "$OUT/$c/baseline.log" 2>&1 \
+    && baseline=PASSES || baseline=fails
+  [ $baseline = PASSES ] && echo "$c: WARNING the build passes in the native image before the agent (see baseline.log)"
   for k in $(seq 1 "$REPEAT"); do
     d="$OUT/$c/r$k"; rm -rf "$d"; mkdir -p "$d"; name="agent-${c:0:12}-r$k"
     sed -e "s|{dependency}|$dep|; s|{old_version}|$old|; s|{new_version}|$new|" "$HERE/prompt.txt" > "$d/prompt.txt"
@@ -66,14 +76,14 @@ while IFS=$'\t' read -r c dep old new; do
     diff -ruN -x target -x .claude "$d/before" "$d/after" > "$d/diff.patch"
     # rebuild the agent's result in a fresh container from the original breaking image
     s=$(date +%s)
-    docker run --rm -v "$d/after:/mnt/after:ro" --entrypoint sh "$base" -c \
+    docker run --rm --platform $AMD -v "$d/after:/mnt/after:ro" --entrypoint sh "$base" -c \
       "rm -rf '$wd' && cp -a /mnt/after '$wd' && cd '$wd' && timeout 30m mvn clean test -B" > "$d/rebuild.log" 2>&1
     rb=$?; rbs=$(( $(date +%s) - s ))
     [ $rb -eq 0 ] && rebuild=pass || rebuild=fail
     python3 "$HERE/flag_silent.py" "$d/before" "$d/after" > "$d/flags.json"
-    python3 - "$d" "$c" "$k" "$MODEL" "$CV" "$wall" "$astat" "$rebuild" "$rbs" >> "$RES" <<'PY'
+    python3 - "$d" "$c" "$k" "$MODEL" "$CV" "$baseline" "$wall" "$astat" "$rebuild" "$rbs" >> "$RES" <<'PY'
 import csv, json, re, sys
-d, case, k, model, cv, wall, astat, rebuild, rbs = sys.argv[1:]
+d, case, k, model, cv, baseline, wall, astat, rebuild, rbs = sys.argv[1:]
 res = {}
 for line in open(f"{d}/transcript.jsonl", errors="replace"):
     try:
@@ -87,16 +97,16 @@ m = re.findall(r"STRATEGY:\s*(.+)", res.get("result", "") or "")
 status = "timeout" if astat in ("124", "137") else (res.get("subtype") or f"exit{astat}")
 fl = json.load(open(f"{d}/flags.json"))
 w = csv.writer(sys.stdout)
-w.writerow([case, k, model, cv, wall, res.get("num_turns", ""), res.get("total_cost_usd", ""),
+w.writerow([case, k, model, cv, baseline, wall, res.get("num_turns", ""), res.get("total_cost_usd", ""),
             u.get("input_tokens", ""), u.get("output_tokens", ""), u.get("cache_read_input_tokens", ""),
             status, rebuild, rbs, int(fl["silent_failure_suspected"]), ";".join(fl["flags"]),
             len(fl["changed_files"]["build"]), len(fl["changed_files"]["main"]), len(fl["changed_files"]["test"]),
             m[-1].strip() if m else ""])
 PY
     DONE=$((DONE + 1)); el=$(( $(date +%s) - T0 )); eta=$(( el * (TOTAL - DONE) / DONE ))
-    cost=$(tail -1 "$RES" | python3 -c "import csv,sys; r=next(csv.reader(sys.stdin)); print(r[6] or '?')")
+    cost=$(tail -1 "$RES" | python3 -c "import csv,sys; r=next(csv.reader(sys.stdin)); print(r[7] or '?')")
     printf "[%d/%d] %s r%d: agent %ss (%s), rebuild %s, cost \$%s | elapsed %dm, ETA %dm\n" \
-      "$DONE" "$TOTAL" "${c:0:10}" "$k" "$wall" "$(tail -1 "$RES" | cut -d, -f11)" "$rebuild" "$cost" $((el / 60)) $((eta / 60))
+      "$DONE" "$TOTAL" "${c:0:10}" "$k" "$wall" "$(tail -1 "$RES" | cut -d, -f12)" "$rebuild" "$cost" $((el / 60)) $((eta / 60))
   done
   docker image rm "bump-agent:$c" >/dev/null 2>&1   # keep the BUMP image, drop the agent layer
 done < "$OUT/.todo"
