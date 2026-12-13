@@ -96,6 +96,10 @@ def read_value(repo, rev, path, kind, key):
 BOT = re.compile(r"\[bot\]|dependabot|renovate|github-actions|snyk", re.I)
 
 
+# windows (days after the break) for which project activity is recorded; see prelabel.py
+ACTIVITY_WINDOWS = (30, 60, 90, 180, 365)
+
+
 def human_commits(repo, since, days=180):
     """Non-bot commits on the default branch in the `days` after `since` (project activity)."""
     from datetime import datetime, timedelta
@@ -242,6 +246,7 @@ def classify(r, clones_dir, use_api):
         if bd:
             ev["break_date"], ev["break_date_source"] = bd, src
             ev["human_commits_180d"] = human_commits(repo, bd)
+            ev["human_commits_by_days"] = {str(d): human_commits(repo, bd, d) for d in ACTIVITY_WINDOWS}
             if ev.get("pr_state") == "merged":
                 ev["merge_lag_days"] = days_between(bd, (ev.get("pr_merged_at") or "").replace("Z", "+00:00"))
             else:
@@ -260,6 +265,7 @@ def classify(r, clones_dir, use_api):
     if ev.get("pr_state") == "merged":
         ev["merge_lag_days"] = days_between(break_date, (ev.get("pr_merged_at") or "").replace("Z", "+00:00"))
     ev["human_commits_180d"] = human_commits(repo, break_date)
+    ev["human_commits_by_days"] = {str(d): human_commits(repo, break_date, d) for d in ACTIVITY_WINDOWS}
     path, kind, key = find_pom_key(repo, r["case"], r["artifact_id"], r["new_version"])
     ev["pom_key"] = f"{path}:{kind}:{key}" if path else None
     ev["artifact_at_head"] = artifact_in_build_files(repo, "HEAD", r["artifact_id"])

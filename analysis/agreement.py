@@ -45,7 +45,8 @@ def build_pack(labels_csv, evidence_jsonl, out_jsonl, rnd=None):
                 "artifact_in_poms_at_head": e.get("artifact_at_head"),
                 "first_version_change_after_break": e.get("first_change_after_break"),
                 "removal_commit": e.get("removal"),
-                "human_commits_180d_after_break": e.get("human_commits_180d"),
+                "human_commits_after_break_by_days": e.get("human_commits_by_days")
+                or {"180": e.get("human_commits_180d")},
             }) + "\n")
     print(f"{len(labels)} cases -> {out_jsonl}")
 

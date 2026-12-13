@@ -6,8 +6,8 @@
     "2": 21
   },
   "recovery_identified": {
-    "n": 93,
-    "pct": 77.5,
+    "n": 84,
+    "pct": 70.0,
     "note": "excludes unclear and no-response"
   },
   "failure_states": [
@@ -168,65 +168,140 @@
   "recoveries": [
     {
       "code": "keep-old-version",
-      "n": 45,
-      "pct": 37.5
+      "n": 47,
+      "pct": 39.2
     },
     {
       "code": "no-response",
-      "n": 22,
-      "pct": 18.3
-    },
-    {
-      "code": "adopt-with-code-changes",
-      "n": 15,
-      "pct": 12.5
+      "n": 31,
+      "pct": 25.8
     },
     {
       "code": "adopt-with-build-changes",
-      "n": 14,
-      "pct": 11.7
-    },
-    {
-      "code": "wait-for-upstream-patch",
       "n": 13,
       "pct": 10.8
     },
     {
-      "code": "remove-dependency",
-      "n": 6,
-      "pct": 5.0
+      "code": "adopt-with-code-changes",
+      "n": 12,
+      "pct": 10.0
+    },
+    {
+      "code": "wait-for-upstream-patch",
+      "n": 10,
+      "pct": 8.3
     },
     {
       "code": "unclear",
       "n": 5,
       "pct": 4.2
+    },
+    {
+      "code": "remove-dependency",
+      "n": 2,
+      "pct": 1.7
     }
   ],
   "n_recovery_actions": 5,
-  "non_adopt_share_of_identified": 68.8,
-  "n_no_response": 22,
+  "non_adopt_share_of_identified": 70.2,
+  "n_no_response": 31,
   "n_unclear": 5,
+  "recovery_window_days": 90,
   "window_sensitivity": {
-    "90d": [
+    "30d": [
       {
-        "code": "keep-old-version",
+        "code": "no-response",
         "n": 55,
         "pct": 45.8
       },
       {
-        "code": "no-response",
-        "n": 22,
-        "pct": 18.3
+        "code": "keep-old-version",
+        "n": 31,
+        "pct": 25.8
+      },
+      {
+        "code": "adopt-with-build-changes",
+        "n": 12,
+        "pct": 10.0
       },
       {
         "code": "adopt-with-code-changes",
-        "n": 13,
-        "pct": 10.8
+        "n": 10,
+        "pct": 8.3
+      },
+      {
+        "code": "wait-for-upstream-patch",
+        "n": 6,
+        "pct": 5.0
+      },
+      {
+        "code": "unclear",
+        "n": 5,
+        "pct": 4.2
+      },
+      {
+        "code": "remove-dependency",
+        "n": 1,
+        "pct": 0.8
+      }
+    ],
+    "60d": [
+      {
+        "code": "no-response",
+        "n": 41,
+        "pct": 34.2
+      },
+      {
+        "code": "keep-old-version",
+        "n": 40,
+        "pct": 33.3
+      },
+      {
+        "code": "adopt-with-build-changes",
+        "n": 12,
+        "pct": 10.0
+      },
+      {
+        "code": "adopt-with-code-changes",
+        "n": 10,
+        "pct": 8.3
+      },
+      {
+        "code": "wait-for-upstream-patch",
+        "n": 10,
+        "pct": 8.3
+      },
+      {
+        "code": "unclear",
+        "n": 5,
+        "pct": 4.2
+      },
+      {
+        "code": "remove-dependency",
+        "n": 2,
+        "pct": 1.7
+      }
+    ],
+    "90d": [
+      {
+        "code": "keep-old-version",
+        "n": 47,
+        "pct": 39.2
+      },
+      {
+        "code": "no-response",
+        "n": 31,
+        "pct": 25.8
       },
       {
         "code": "adopt-with-build-changes",
         "n": 13,
         "pct": 10.8
+      },
+      {
+        "code": "adopt-with-code-changes",
+        "n": 12,
+        "pct": 10.0
       },
       {
         "code": "wait-for-upstream-patch",
@@ -274,80 +349,6 @@
         "code": "remove-dependency",
         "n": 6,
         "pct": 5.0
-      },
-      {
-        "code": "unclear",
-        "n": 5,
-        "pct": 4.2
-      }
-    ],
-    "365d": [
-      {
-        "code": "keep-old-version",
-        "n": 34,
-        "pct": 28.3
-      },
-      {
-        "code": "wait-for-upstream-patch",
-        "n": 20,
-        "pct": 16.7
-      },
-      {
-        "code": "no-response",
-        "n": 19,
-        "pct": 15.8
-      },
-      {
-        "code": "adopt-with-code-changes",
-        "n": 19,
-        "pct": 15.8
-      },
-      {
-        "code": "adopt-with-build-changes",
-        "n": 14,
-        "pct": 11.7
-      },
-      {
-        "code": "remove-dependency",
-        "n": 9,
-        "pct": 7.5
-      },
-      {
-        "code": "unclear",
-        "n": 5,
-        "pct": 4.2
-      }
-    ],
-    "none": [
-      {
-        "code": "keep-old-version",
-        "n": 26,
-        "pct": 21.7
-      },
-      {
-        "code": "adopt-with-code-changes",
-        "n": 22,
-        "pct": 18.3
-      },
-      {
-        "code": "wait-for-upstream-patch",
-        "n": 21,
-        "pct": 17.5
-      },
-      {
-        "code": "no-response",
-        "n": 18,
-        "pct": 15.0
-      },
-      {
-        "code": "adopt-with-build-changes",
-        "n": 16,
-        "pct": 13.3
-      },
-      {
-        "code": "remove-dependency",
-        "n": 12,
-        "pct": 10.0
       },
       {
         "code": "unclear",
@@ -542,30 +543,30 @@
   "state_family_x_recovery": {
     "keep-old-version": {
       "Runtime error": 14,
-      "API change": 12,
-      "Enforcer rule": 7,
-      "Toolchain / bytecode": 9,
-      "Resolution": 0,
+      "API change": 14,
+      "Enforcer rule": 6,
+      "Toolchain / bytecode": 8,
+      "Resolution": 1,
       "Warnings as errors": 2,
-      "Lock file": 0,
+      "Lock file": 1,
       "Test failure": 1,
       "Build plugin": 0
     },
     "wait-for-upstream-patch": {
-      "Runtime error": 6,
-      "API change": 2,
+      "Runtime error": 5,
+      "API change": 1,
       "Enforcer rule": 2,
       "Toolchain / bytecode": 0,
       "Resolution": 1,
       "Warnings as errors": 0,
-      "Lock file": 1,
+      "Lock file": 0,
       "Test failure": 0,
       "Build plugin": 1
     },
     "remove-dependency": {
-      "Runtime error": 3,
-      "API change": 2,
-      "Enforcer rule": 1,
+      "Runtime error": 2,
+      "API change": 0,
+      "Enforcer rule": 0,
       "Toolchain / bytecode": 0,
       "Resolution": 0,
       "Warnings as errors": 0,
@@ -574,7 +575,7 @@
       "Build plugin": 0
     },
     "adopt-with-build-changes": {
-      "Runtime error": 2,
+      "Runtime error": 1,
       "API change": 1,
       "Enforcer rule": 9,
       "Toolchain / bytecode": 1,
@@ -586,20 +587,20 @@
     },
     "adopt-with-code-changes": {
       "Runtime error": 1,
-      "API change": 12,
+      "API change": 10,
       "Enforcer rule": 1,
       "Toolchain / bytecode": 0,
-      "Resolution": 1,
+      "Resolution": 0,
       "Warnings as errors": 0,
       "Lock file": 0,
       "Test failure": 0,
       "Build plugin": 0
     },
     "no-response": {
-      "Runtime error": 11,
-      "API change": 3,
-      "Enforcer rule": 4,
-      "Toolchain / bytecode": 3,
+      "Runtime error": 14,
+      "API change": 6,
+      "Enforcer rule": 6,
+      "Toolchain / bytecode": 4,
       "Resolution": 1,
       "Warnings as errors": 0,
       "Lock file": 0,
@@ -683,33 +684,34 @@
       },
       "coder2_codes_not_in_labels": [
         "runtime.init-error"
-      ]
+      ],
+      "window_days": 180
     }
   },
   "recovery_by_bump_category": {
     "test": "chi-square",
     "table": {
       "COMPILATION_FAILURE": {
-        "False": 26,
-        "True": 14
+        "False": 24,
+        "True": 12
       },
       "ENFORCER_FAILURE": {
-        "False": 10,
+        "False": 8,
         "True": 10
       },
       "OTHER": {
-        "False": 4,
-        "True": 2
+        "False": 5,
+        "True": 1
       },
       "TEST_FAILURE": {
-        "False": 24,
-        "True": 3
+        "False": 22,
+        "True": 2
       }
     },
-    "statistic": 8.654,
-    "p": 0.03426910195281156,
+    "statistic": 11.713,
+    "p": 0.008435629810752082,
     "alpha": 0.01,
-    "significant": false,
+    "significant": true,
     "caveat": "cases are clustered by project (max 2 per project); treat p as approximate"
   }
 }

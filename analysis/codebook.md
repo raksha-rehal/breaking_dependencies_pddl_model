@@ -35,12 +35,12 @@ Each case gets **one primary failure state** (the first error that blocks the bu
 
 | Code | Meaning | Decision rule |
 |---|---|---|
-| `keep-old-version` | The update is rejected and the project stays on the old version | The PR was closed or left open, and the old version (or an older one) is still in place 180 days after the break |
-| `wait-for-upstream-patch` | The breaking version is skipped and a later release adopted | The PR was not merged, and a version newer than the breaking one was adopted within 180 days |
+| `keep-old-version` | The update is rejected and the project stays on the old version | The PR was closed or left open, and the old version (or an older one) is still in place at the end of the recovery window (90 days) |
+| `wait-for-upstream-patch` | The breaking version is skipped and a later release adopted | The PR was not merged, and a version newer than the breaking one was adopted within the recovery window (90 days) |
 | `adopt-with-build-changes` | The breaking version is adopted with build or config edits only | Merged PR, or a later adoption, that changes only build or config files |
 | `adopt-with-code-changes` | The breaking version is adopted with source code changes | Merged PR, or a later adoption, that changes `.java`/`.kt` sources |
-| `remove-dependency` | The dependency (or the module using it) is removed | The artifact was removed from the poms within 180 days |
-| `no-response` | Nobody acted: the project was inactive after the break | The update was not adopted, and the project had **no human commits** in the 180 days after the break. This isn't a recovery strategy, so these cases are excluded from strategy comparisons. *New code, added in pre-labelling.* |
+| `remove-dependency` | The dependency (or the module using it) is removed | The artifact was removed from the poms within the recovery window (90 days) |
+| `no-response` | Nobody acted: the project was inactive after the break | The update was not adopted, and the project had **no human commits** inside the recovery window (90 days) after the break. This isn't a recovery strategy, so these cases are excluded from strategy comparisons. *New code, added in pre-labelling.* |
 | `unclear` | Recovery can't be determined | e.g. the version is set in a shared parent or BOM outside the repo |
 
 ### Clarifications (v2, after the blind second-coder comparison)
@@ -53,8 +53,8 @@ Each case gets **one primary failure state** (the first error that blocks the bu
 - **Removal:** `remove-dependency` means the library is no longer used. Replacing a direct version pin with a BOM that still provides the library is not removal; label it by the version the BOM provides.
 - **Earliest event wins:** if a version change happens before a removal, the version change is the recovery.
 - **Break date:** the date of the breaking commit, from the GitHub API if it isn't in the clone. Not the PR creation date: bots rebase their PRs, so the PR can be months older than the breaking version.
-- **Merged PRs** also respect the window. A PR merged more than 180 days after the break counts as `keep-old-version` for the window, or `no-response` if nobody was active.
+- **Merged PRs** also respect the window. A PR merged after the end of the window counts as `keep-old-version` for the window, or `no-response` if nobody was active.
 
-**Recovery window (decision):** what developers did within **180 days** of the break counts as the recovery. A later upgrade or removal is ordinary maintenance, not the recovery, so such cases are labelled `keep-old-version`, with the lag recorded in `notes`.
+**Recovery window (decision, v3, Dec 13):** what developers did within **90 days (3 months)** of the break counts as the recovery. A later upgrade or removal is ordinary maintenance, not the recovery, so such cases are labelled `keep-old-version` (or `no-response` if nobody was active inside the window). v1/v2 used 180 days; following the instructor's feedback and the literature on update lag (Dependabot PRs are usually merged within a day: Alfadel et al., MSR 2021; Rebatchi et al., EMSE 2024; He et al., TSE), 6 months was considered too long.
 
-**Sensitivity of the window:** `analysis/rq1_stats.py` also reports the recovery distribution at 90 and 365 days and with no window (the feasibility study's "version at HEAD" method).
+**Sensitivity of the window:** `analysis/rq1_stats.py` also reports the recovery distribution at 30, 60 and 180 days. Hand decisions in `data/rq1/overrides.csv` carry `lag_days` (the day the decided response happened), so they also follow the window.

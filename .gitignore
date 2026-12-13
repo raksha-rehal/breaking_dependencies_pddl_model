@@ -8,3 +8,5 @@ transcripts/
 # local working notes and Claude Code settings
 CLAUDE.md
 .claude/
+# papers (copyrighted; keep local)
+*.pdf

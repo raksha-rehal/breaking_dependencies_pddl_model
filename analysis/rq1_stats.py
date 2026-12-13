@@ -148,8 +148,9 @@ def main(labels_csv, coder2_csv, out_dir, results_json):
             ["keep-old-version", "remove-dependency", "wait-for-upstream-patch"]).mean(), 1) if len(known) else None,
         "n_no_response": int((df["recovery"] == "no-response").sum()),
         "n_unclear": int((df["recovery"] == "unclear").sum()),
-        "window_sensitivity": {w: counts(df[col], n) for w, col in (("90d", "recovery_w90"), ("180d", "recovery"),
-                                                                     ("365d", "recovery_w365"), ("none", "recovery_nowindow"))
+        "recovery_window_days": 90,
+        "window_sensitivity": {w: counts(df[col], n) for w, col in (("30d", "recovery_w30"), ("60d", "recovery_w60"),
+                                                                     ("90d", "recovery"), ("180d", "recovery_w180"))
                                if col in df},
         "saturation": sat,
         "state_family_x_recovery": ct.to_dict(),
@@ -157,7 +158,10 @@ def main(labels_csv, coder2_csv, out_dir, results_json):
 
     # agreement with the blind second labeller
     old = json.load(open(results_json)) if os.path.exists(results_json) else {}
-    adj, _ = agreement(df, pd.read_csv(coder2_csv, dtype=str).fillna(""))
+    # the second labeller applied the 180-day rule (codebook v1/v2), so compare like with like
+    adj, _ = agreement(df.assign(claude_recovery=df.get("recovery_w180", df["claude_recovery"])),
+                       pd.read_csv(coder2_csv, dtype=str).fillna(""))
+    adj["window_days"] = 180
     summary["agreement"] = {
         "note": "second labeller = a different LLM (Claude Sonnet), same codebook, blind to these labels; not human agreement",
         "blind": old.get("agreement", {}).get("blind", {}),
