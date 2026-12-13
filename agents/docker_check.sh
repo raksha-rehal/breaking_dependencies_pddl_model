@@ -7,23 +7,27 @@
 # commit), checks Maven Central is reachable from a container, and checks the tools needed to
 # run agents. Changes nothing except pulling the images and starting throwaway containers
 # (--rm). Prints a summary at the end; send that (or the log file) back to Claude.
+# Works on Linux and macOS (Docker Desktop; Apple Silicon via Rosetta).
 # Defaults: two small pilot cases, one compilation failure and one test failure.
 set -u
 OUT=${1:-docker_check_$(date +%Y%m%d_%H%M%S).log}; shift || true
 CASES=("$@")
 [ ${#CASES[@]} -eq 0 ] && CASES=(5fcd0c3ad7727850c47602b17530dc355e5bd097 f61b113c1493d02611bc5cdc9a80e8af0abf2035)
 IMG=ghcr.io/chains-project/breaking-updates
+# BUMP images are linux/amd64 only; on Apple Silicon run them through Rosetta emulation
+export DOCKER_DEFAULT_PLATFORM=${DOCKER_DEFAULT_PLATFORM:-linux/amd64}
 exec > >(tee "$OUT") 2>&1
 summary=()
 note() { summary+=("$1"); echo ">>> $1"; }
 
-echo "== host"; date; uname -a; nproc; free -h | head -2; df -h / /var/lib/docker 2>/dev/null
+echo "== host"; date; uname -a; (nproc || sysctl -n hw.ncpu) 2>/dev/null; df -h / 2>/dev/null
 echo "== docker"
 if ! docker version --format '{{.Server.Version}}' >/dev/null 2>&1; then
   note "DOCKER: not usable by this user ($(docker version 2>&1 | tail -1))"
 else
   note "DOCKER: server $(docker version --format '{{.Server.Version}}')"
-  docker info 2>/dev/null | grep -E "Docker Root Dir|Storage Driver|CPUs|Total Memory"
+  docker info 2>/dev/null | grep -E "Docker Root Dir|Storage Driver|CPUs|Total Memory|Operating System"
+  note "EMULATION: amd64 container reports $(docker run --rm alpine:3.20 uname -m 2>/dev/null || echo FAILED) (want x86_64)"
   docker system df 2>/dev/null
 fi
 
