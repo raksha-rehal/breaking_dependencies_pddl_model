@@ -1,0 +1,11 @@
+case_prefix,agent_strategy,note
+df8452d0d7,keep-old-version,reverted spring-context
+f26cd85b97,keep-old-version,reverted jetty-server
+6c9a2ecf3b,adopt-with-build-changes,kept breaking mapstruct-processor; aligned mapstruct API version in pom
+7c62ae7f31,adopt-with-code-changes,kept hibernate-core; ported 1 main + 1 test file
+83a2539088,adopt-with-build-changes,kept okio; raised Kotlin version in pom
+65b5a75419,keep-old-version,reverted poi (and aligned siblings) after trying newer 5.2.x
+de20387b7a,keep-old-version,pinned json-smart back to 2.4.8
+a9c9228182,keep-old-version,reverted jakarta.xml.bind-api
+532ba21013,adopt-with-build-changes,kept monitoring BOM; pinned perfmark-api in dependencyManagement
+8f91818349,adopt-with-build-changes,kept http-client BOM; pinned error_prone_annotations
