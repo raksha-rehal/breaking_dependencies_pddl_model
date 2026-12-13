@@ -13,7 +13,9 @@
 #
 # Per case/run in <out_dir>/<case>/r<k>/: prompt.txt, transcript.jsonl (full agent log), agent.err,
 # before/ + after/ (project source), diff.patch, rebuild.log, flags.json. One row per run in
-# <out_dir>/results.csv: wall time, turns, cost, tokens, agent exit, rebuild result, silent-fix flags,
+# <out_dir>/results.csv: wall time, turns, cost, tokens, agent exit, rebuild result (pass/fail/timeout;
+# surefire's forked JVM is killed after 20 min), a control build of the BUMP "-pre" image when the
+# rebuild did not pass (pre-passes = the agent's result really fails), silent-fix flags,
 # and the agent's own STRATEGY line (labelled later with the RQ1 codebook).
 # Protocol (CLAUDE.md): same prompt, same budget, the breaking project + Maven cache from the BUMP
 # image (in a native Java 11 / Maven 3.9.2 image; see Dockerfile.agent), network to Maven
@@ -35,7 +37,7 @@ case $(docker version --format '{{.Server.Arch}}') in arm64|aarch64) NARCH=arm64
 cp "$OUT/.ctx/node-$NARCH.tar.gz" "$OUT/.ctx/node.tar.gz"
 cp "$HERE/Dockerfile.agent" "$OUT/.ctx/Dockerfile"
 RES="$OUT/results.csv"
-[ -f "$RES" ] || echo "case,run,model,claude_code,baseline,wall_s,turns,cost_usd,input_tokens,output_tokens,cache_read_tokens,agent_status,rebuild,rebuild_s,silent_suspected,flags,changed_build,changed_main,changed_test,strategy" > "$RES"
+[ -f "$RES" ] || echo "case,run,model,claude_code,baseline,wall_s,turns,cost_usd,input_tokens,output_tokens,cache_read_tokens,agent_status,rebuild,rebuild_s,control,silent_suspected,flags,changed_build,changed_main,changed_test,strategy" > "$RES"
 
 python3 - "$CASES" "$FIRST" > "$OUT/.todo" <<'PY'
 import csv, sys
@@ -91,13 +93,23 @@ while IFS=$'\t' read -r c dep old new; do
     say "final rebuild in the original BUMP image"
     s=$(date +%s)
     docker run --rm --platform $AMD -v "$d/after:/mnt/after:ro" --entrypoint sh "$base" -c \
-      "rm -rf '$wd' && cp -a /mnt/after '$wd' && cd '$wd' && timeout 30m mvn clean test -B" > "$d/rebuild.log" 2>&1
+      "rm -rf '$wd' && cp -a /mnt/after '$wd' && cd '$wd' && timeout 30m mvn clean test -B -Dsurefire.timeout=1200" > "$d/rebuild.log" 2>&1
     rb=$?; rbs=$(( $(date +%s) - s ))
-    [ $rb -eq 0 ] && rebuild=pass || rebuild=fail
+    if [ $rb -eq 0 ]; then rebuild=pass; elif [ $rb -eq 124 ] || [ $rb -eq 137 ]; then rebuild=timeout; else rebuild=fail; fi
+    # control: on a failed rebuild, build the BUMP "-pre" image (before the update; passed in BUMP)
+    # the same way. If it also fails, the failure is environmental (e.g. emulation timing), not the agent.
+    control=""
+    if [ $rebuild != pass ]; then
+      say "rebuild $rebuild; control build of the pre-update image"
+      if [ -f "$OUT/$c/control.result" ]; then control=$(cat "$OUT/$c/control.result"); else
+        docker run --rm --platform $AMD --entrypoint sh "$IMG:$c-pre" -c "timeout 30m mvn clean test -B" > "$OUT/$c/control_pre.log" 2>&1
+        cr=$?; if [ $cr -eq 0 ]; then control=pre-passes; elif [ $cr -eq 124 ] || [ $cr -eq 137 ]; then control=pre-timeout; else control=pre-fails; fi
+        echo $control > "$OUT/$c/control.result"; fi
+    fi
     python3 "$HERE/flag_silent.py" "$d/before" "$d/after" > "$d/flags.json"
-    python3 - "$d" "$c" "$k" "$MODEL" "$CV" "$baseline" "$wall" "$astat" "$rebuild" "$rbs" >> "$RES" <<'PY'
+    python3 - "$d" "$c" "$k" "$MODEL" "$CV" "$baseline" "$wall" "$astat" "$rebuild" "$rbs" "$control" >> "$RES" <<'PY'
 import csv, json, re, sys
-d, case, k, model, cv, baseline, wall, astat, rebuild, rbs = sys.argv[1:]
+d, case, k, model, cv, baseline, wall, astat, rebuild, rbs, control = sys.argv[1:]
 res = {}
 for line in open(f"{d}/transcript.jsonl", errors="replace"):
     try:
@@ -113,7 +125,7 @@ fl = json.load(open(f"{d}/flags.json"))
 w = csv.writer(sys.stdout)
 w.writerow([case, k, model, cv, baseline, wall, res.get("num_turns", ""), res.get("total_cost_usd", ""),
             u.get("input_tokens", ""), u.get("output_tokens", ""), u.get("cache_read_input_tokens", ""),
-            status, rebuild, rbs, int(fl["silent_failure_suspected"]), ";".join(fl["flags"]),
+            status, rebuild, rbs, control, int(fl["silent_failure_suspected"]), ";".join(fl["flags"]),
             len(fl["changed_files"]["build"]), len(fl["changed_files"]["main"]), len(fl["changed_files"]["test"]),
             m[-1].strip() if m else ""])
 PY
