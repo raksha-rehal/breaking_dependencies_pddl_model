@@ -13,7 +13,9 @@ Usage: python planning/make_problems.py <labels_csv> <evidence_jsonl> <maven_ver
 --costs family (v1) | nb | nb2: see nb_costs(). --break-size: planning/break_size.py output.
 --newer day0 (main since v3; no hindsight): (newer-version-available d) holds if a stable release
   newer than the breaking version already existed on the day of the break; window: if one came out
-  within the recovery window after the break (uses information from after the decision).
+  within the recovery window after the break (uses information from after the decision); now: if
+  one exists in the maven_versions.json snapshot (Dec 13, 2026) - the same version information the
+  LLM agents see through Maven Central, used for the planner-vs-agent comparison.
 
 Writes <out_dir>/<case>.pddl and <out_dir>/facts.csv (one row of facts per case).
 
@@ -165,11 +167,12 @@ def newer_available(versions, breaking, break_date, mode, window_days):
     if not versions or not break_date:
         return None, ""
     t0 = break_date.timestamp() * 1000
-    t1 = (break_date + timedelta(days=window_days)).timestamp() * 1000 if mode == "window" else t0
+    t1 = {"window": (break_date + timedelta(days=window_days)).timestamp() * 1000,
+          "day0": t0, "now": float("inf")}[mode]
     allow_pre = bool(PRERELEASE.search(breaking))
     hits = [(ts, v) for v, ts in versions
-            if ts is not None and ts <= t1 and vkey(v) > vkey(breaking) and (allow_pre or not PRERELEASE.search(v))]
-    hits.sort()
+            if (ts is not None and ts <= t1 or mode == "now") and vkey(v) > vkey(breaking) and (allow_pre or not PRERELEASE.search(v))]
+    hits.sort(key=lambda x: (x[0] is None, x[0] or 0))
     return (True, hits[0][1]) if hits else (False, "")
 
 
@@ -193,7 +196,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     for a in ["labels", "evidence", "versions", "code_use", "train", "out_dir"]:
         ap.add_argument(a)
-    ap.add_argument("--newer", choices=["window", "day0"], default="day0")
+    ap.add_argument("--newer", choices=["window", "day0", "now"], default="day0")
     ap.add_argument("--window-days", type=int, default=90)
     ap.add_argument("--context", default="family",
                     help="cost context, '+'-separated: family[+size][+foot] (v1 = family)")

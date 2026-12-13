@@ -50,6 +50,23 @@
       "adopt-with-build-changes": 18
     }
   },
+  "rq1_now_same_version_info_as_agents": {
+    "n": 84,
+    "planner_match": 50,
+    "planner_pct": 59.5,
+    "baseline_match": 47,
+    "baseline_pct": 56.0,
+    "developer_allowed": 83,
+    "mcnemar": {
+      "only_planner": 9,
+      "only_baseline": 6,
+      "p": 0.6072
+    },
+    "planner_choices": {
+      "keep-old-version": 66,
+      "adopt-with-build-changes": 18
+    }
+  },
   "variants": {
     "rest_family+foot": 102,
     "rest_family+size+foot": 102,

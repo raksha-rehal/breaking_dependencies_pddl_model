@@ -155,6 +155,12 @@ Costs: `-100 ln p(strategy | failure family)` from the hand-checked RQ1 labels, 
 
 The planner beats "always keep" only slightly, and the difference is not significant.
 
+**Version information.** There are two settings, one for each comparison:
+- **Planner vs. developers:** a newer version counts only if it existed on the day of the break (no hindsight).
+- **Planner vs. LLM agents:** a newer version counts if it exists *today* (`--newer now`, snapshot Dec 13, 2026, file `planner_rq1_now.csv`). The agents query Maven Central today, so this gives the planner the same information.
+
+The planner picks the same strategy in all 120 cases either way (50/84). Its choices do not depend on what the agent could see.
+
 **What we tried.** Each variant was chosen before testing, tuned on the 120 only, then checked once on the 451:
 
 | Cost model | 120 | 451 |
