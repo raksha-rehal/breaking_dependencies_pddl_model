@@ -8,6 +8,7 @@
 # Settings (environment variables):
 #   MODEL=claude-sonnet-5-5   model id (pinned, recorded)        MAX_TURNS=60   TIMEOUT_MIN=30
 #   REPEAT=1                  runs per case (3 on a subset for variance)
+#   CLEANUP=1                 delete each case's Docker images afterwards (0 = keep them)
 #   Auth, one of: ANTHROPIC_API_KEY (pay per use) or CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`,
 #   uses your Claude subscription). Passed into the container only, never written to the output.
 #
@@ -134,7 +135,10 @@ PY
     printf "[%d/%d] %s r%d: agent %ss (%s), rebuild %s, cost \$%s | elapsed %dm, ETA %dm\n" \
       "$DONE" "$TOTAL" "${c:0:10}" "$k" "$wall" "$(tail -1 "$RES" | cut -d, -f12)" "$rebuild" "$cost" $((el / 60)) $((eta / 60))
   done
-  docker image rm "bump-agent:$c" >/dev/null 2>&1   # keep the BUMP image, drop the agent layer
+  docker image rm "bump-agent:$c" >/dev/null 2>&1   # drop the agent image
+  if [ "${CLEANUP:-1}" = 1 ]; then  # free disk: BUMP images can be pulled again for a rerun
+    docker image rm "$base" "$IMG:$c-pre" >/dev/null 2>&1; docker builder prune -f >/dev/null 2>&1
+  fi
 done < "$OUT/.todo"
 python3 - "$RES" <<'PY'
 import csv, sys
