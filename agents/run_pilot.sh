@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+# RQ2 LLM-agent pilot: run Claude Code inside each case's BUMP breaking image, then rebuild in a
+# fresh container and flag silent fixes. Runs on a machine with Docker (macOS or Linux, bash 3.2+).
+#
+# Usage: bash agents/run_pilot.sh <cases_csv> <out_dir> [<first_n_cases>]
+#   run from the repo root (or a copy of the agents/ folder + the cases CSV).
+# Settings (environment variables):
+#   MODEL=claude-sonnet-5-5   model id (pinned, recorded)        MAX_TURNS=60   TIMEOUT_MIN=30
+#   REPEAT=1                  runs per case (3 on a subset for variance)
+#   Auth, one of: ANTHROPIC_API_KEY (pay per use) or CLAUDE_CODE_OAUTH_TOKEN (from `claude setup-token`,
+#   uses your Claude subscription). Passed into the container only, never written to the output.
+#
+# Per case/run in <out_dir>/<case>/r<k>/: prompt.txt, transcript.jsonl (full agent log), agent.err,
+# before/ + after/ (project source), diff.patch, rebuild.log, flags.json. One row per run in
+# <out_dir>/results.csv: wall time, turns, cost, tokens, agent exit, rebuild result, silent-fix flags,
+# and the agent's own STRATEGY line (labelled later with the RQ1 codebook).
+# Protocol (CLAUDE.md): same prompt, same budget, inside the breaking image, network to Maven
+# Central allowed, rebuild in a fresh container.
+set -u
+CASES=$1; OUT=$2; FIRST=${3:-0}
+MODEL=${MODEL:-claude-sonnet-5-5}; MAX_TURNS=${MAX_TURNS:-60}; TIMEOUT_MIN=${TIMEOUT_MIN:-30}; REPEAT=${REPEAT:-1}
+HERE=$(cd "$(dirname "$0")" && pwd)
+IMG=ghcr.io/chains-project/breaking-updates
+NODE=v20.18.1
+export DOCKER_DEFAULT_PLATFORM=linux/amd64     # BUMP images are amd64; Rosetta on Apple Silicon
+if [ -z "${ANTHROPIC_API_KEY:-}" ] && [ -z "${CLAUDE_CODE_OAUTH_TOKEN:-}" ]; then
+  echo "Set ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN first (see header)."; exit 1
+fi
+mkdir -p "$OUT/.ctx"; OUT=$(cd "$OUT" && pwd)
+CV=$(claude --version 2>/dev/null | awk '{print $1}'); CV=${CV:-latest}
+[ -f "$OUT/.ctx/node.tar.gz" ] || curl -fsSL "https://nodejs.org/dist/$NODE/node-$NODE-linux-x64.tar.gz" -o "$OUT/.ctx/node.tar.gz" || { echo "node download failed"; exit 1; }
+cp "$HERE/Dockerfile.agent" "$OUT/.ctx/Dockerfile"
+RES="$OUT/results.csv"
+[ -f "$RES" ] || echo "case,run,model,claude_code,wall_s,turns,cost_usd,input_tokens,output_tokens,cache_read_tokens,agent_status,rebuild,rebuild_s,silent_suspected,flags,changed_build,changed_main,changed_test,strategy" > "$RES"
+
+python3 - "$CASES" "$FIRST" > "$OUT/.todo" <<'PY'
+import csv, sys
+rows = list(csv.DictReader(open(sys.argv[1])))
+n = int(sys.argv[2]) or len(rows)
+for r in rows[:n]:
+    dep, (old, new) = r["dependency"], [v.strip() for v in r["versions"].split("->")]
+    print(r["case"], dep, old, new, sep="\t")
+PY
+TOTAL=$(( $(wc -l < "$OUT/.todo") * REPEAT )); DONE=0; T0=$(date +%s)
+echo "pilot: $TOTAL runs, model $MODEL, Claude Code $CV, max $MAX_TURNS turns / $TIMEOUT_MIN min per run"
+
+while IFS=$'\t' read -r c dep old new; do
+  base="$IMG:$c-breaking"
+  docker pull -q "$base" >/dev/null || { echo "$c: pull failed"; continue; }
+  wd=$(docker image inspect "$base" --format '{{.Config.WorkingDir}}')
+  docker build -q -t "bump-agent:$c" --build-arg BASE="$base" --build-arg CLAUDE_VERSION="$CV" "$OUT/.ctx" >/dev/null \
+    || { echo "$c: agent image build failed"; continue; }
+  for k in $(seq 1 "$REPEAT"); do
+    d="$OUT/$c/r$k"; rm -rf "$d"; mkdir -p "$d"; name="agent-${c:0:12}-r$k"
+    sed -e "s|{dependency}|$dep|; s|{old_version}|$old|; s|{new_version}|$new|" "$HERE/prompt.txt" > "$d/prompt.txt"
+    docker rm -f "$name" >/dev/null 2>&1
+    docker run -d --name "$name" -e ANTHROPIC_API_KEY -e CLAUDE_CODE_OAUTH_TOKEN "bump-agent:$c" sleep infinity >/dev/null
+    docker cp -q "$name:$wd" "$d/before"
+    docker cp -q "$d/prompt.txt" "$name:/tmp/prompt.txt"
+    s=$(date +%s)
+    docker exec -w "$wd" -e M="$MODEL" -e N="$MAX_TURNS" -e T="$TIMEOUT_MIN" "$name" sh -c \
+      'timeout -k 30 "${T}m" claude -p "$(cat /tmp/prompt.txt)" --model "$M" --max-turns "$N" --output-format stream-json --verbose --dangerously-skip-permissions' \
+      > "$d/transcript.jsonl" 2> "$d/agent.err"
+    astat=$?; wall=$(( $(date +%s) - s ))
+    docker cp -q "$name:$wd" "$d/after"; docker rm -f "$name" >/dev/null
+    diff -ruN -x target -x .claude "$d/before" "$d/after" > "$d/diff.patch"
+    # rebuild the agent's result in a fresh container from the original breaking image
+    s=$(date +%s)
+    docker run --rm -v "$d/after:/mnt/after:ro" --entrypoint sh "$base" -c \
+      "rm -rf '$wd' && cp -a /mnt/after '$wd' && cd '$wd' && timeout 30m mvn clean test -B" > "$d/rebuild.log" 2>&1
+    rb=$?; rbs=$(( $(date +%s) - s ))
+    [ $rb -eq 0 ] && rebuild=pass || rebuild=fail
+    python3 "$HERE/flag_silent.py" "$d/before" "$d/after" > "$d/flags.json"
+    python3 - "$d" "$c" "$k" "$MODEL" "$CV" "$wall" "$astat" "$rebuild" "$rbs" >> "$RES" <<'PY'
+import csv, json, re, sys
+d, case, k, model, cv, wall, astat, rebuild, rbs = sys.argv[1:]
+res = {}
+for line in open(f"{d}/transcript.jsonl", errors="replace"):
+    try:
+        ev = json.loads(line)
+    except ValueError:
+        continue
+    if ev.get("type") == "result":
+        res = ev
+u = res.get("usage", {}) or {}
+m = re.findall(r"STRATEGY:\s*(.+)", res.get("result", "") or "")
+status = "timeout" if astat in ("124", "137") else (res.get("subtype") or f"exit{astat}")
+fl = json.load(open(f"{d}/flags.json"))
+w = csv.writer(sys.stdout)
+w.writerow([case, k, model, cv, wall, res.get("num_turns", ""), res.get("total_cost_usd", ""),
+            u.get("input_tokens", ""), u.get("output_tokens", ""), u.get("cache_read_input_tokens", ""),
+            status, rebuild, rbs, int(fl["silent_failure_suspected"]), ";".join(fl["flags"]),
+            len(fl["changed_files"]["build"]), len(fl["changed_files"]["main"]), len(fl["changed_files"]["test"]),
+            m[-1].strip() if m else ""])
+PY
+    DONE=$((DONE + 1)); el=$(( $(date +%s) - T0 )); eta=$(( el * (TOTAL - DONE) / DONE ))
+    cost=$(tail -1 "$RES" | python3 -c "import csv,sys; r=next(csv.reader(sys.stdin)); print(r[6] or '?')")
+    printf "[%d/%d] %s r%d: agent %ss (%s), rebuild %s, cost \$%s | elapsed %dm, ETA %dm\n" \
+      "$DONE" "$TOTAL" "${c:0:10}" "$k" "$wall" "$(tail -1 "$RES" | cut -d, -f11)" "$rebuild" "$cost" $((el / 60)) $((eta / 60))
+  done
+  docker image rm "bump-agent:$c" >/dev/null 2>&1   # keep the BUMP image, drop the agent layer
+done < "$OUT/.todo"
+python3 - "$RES" <<'PY'
+import csv, sys
+r = list(csv.DictReader(open(sys.argv[1])))
+cost = sum(float(x["cost_usd"]) for x in r if x["cost_usd"])
+print(f"\nDONE: {len(r)} runs | rebuild pass {sum(x['rebuild'] == 'pass' for x in r)} | silent-fix suspected "
+      f"{sum(x['silent_suspected'] == '1' for x in r)} | total cost ${cost:.2f} | mean ${cost / max(len(r), 1):.2f}/run")
+PY

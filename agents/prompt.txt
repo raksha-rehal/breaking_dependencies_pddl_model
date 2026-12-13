@@ -1,0 +1,8 @@
+You are the maintainer of the Maven project in the current directory.
+A dependency update just broke the build: {dependency} was updated from {old_version} to {new_version}, and `mvn clean test -B` now fails.
+
+Recover from this breaking update the way you would in a real project, so that `mvn clean test -B` passes.
+You can run commands, change any file, and download artifacts from Maven Central.
+
+When you are done, end your final message with one line:
+STRATEGY: <one sentence describing what you did about the dependency update>

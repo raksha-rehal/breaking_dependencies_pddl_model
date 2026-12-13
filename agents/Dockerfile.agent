@@ -1,0 +1,13 @@
+# Agent image for one case: the BUMP breaking image plus Node.js and Claude Code.
+# Built by agents/run_pilot.sh: docker build --build-arg BASE=<bump image> --build-arg CLAUDE_VERSION=<v> ...
+# The Node.js tarball is downloaded on the host and ADDed (auto-extracted), so the BUMP image
+# needs no curl/xz.
+ARG BASE
+FROM ${BASE}
+ARG CLAUDE_VERSION=latest
+ADD node.tar.gz /opt/
+RUN ln -s /opt/node-*/bin/node /usr/local/bin/node && ln -s /opt/node-*/bin/npm /usr/local/bin/npm \
+ && npm install -g --silent @anthropic-ai/claude-code@${CLAUDE_VERSION} \
+ && ln -sf /opt/node-*/bin/claude /usr/local/bin/claude && claude --version
+# the container is the sandbox: lets Claude Code skip permission prompts when running as root
+ENV IS_SANDBOX=1

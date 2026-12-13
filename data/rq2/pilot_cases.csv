@@ -1,0 +1,11 @@
+case,project,failure_category,dependency,versions,claude_failure_state,claude_recovery,image_mb
+df8452d0d7878f371c8775814e7a60cf6cecbfbb,camunda-community-hub/camunda-platform-7-mockito,COMPILATION_FAILURE,org.springframework:spring-context,5.3.23 -> 6.0.0,toolchain.binary-version,keep-old-version,65
+f26cd85b97b24c07a2e446f43ac8793619fa0724,jadler-mocking/jadler,COMPILATION_FAILURE,org.eclipse.jetty:jetty-server,8.1.11.v20130520 -> 11.0.9,api.package-removed,keep-old-version,31
+6c9a2ecf3bac1e0c7675e03b2828a71450d8ed45,wesleyosantos91/poc-multi-module-arch-hexagonal-springboot,COMPILATION_FAILURE,org.mapstruct:mapstruct-processor,1.4.2.Final -> 1.5.0.Final,build.annotation-processor,wait-for-upstream-patch,76
+7c62ae7f31ed9c994a9c1e6906fb9de391c1af5b,OneBusAway/onebusaway-gtfs-modules,COMPILATION_FAILURE,org.hibernate:hibernate-core,4.0.1.Final -> 5.4.24.Final,api.type-hierarchy-changed,keep-old-version,136
+83a25390887d8afa7d43b70070d710da3c90a7a6,facebook/facebook-java-business-sdk,COMPILATION_FAILURE,com.squareup.okio:okio,2.1.0 -> 3.4.0,toolchain.binary-version,adopt-with-build-changes,141
+65b5a75419981118d5a65e295abfd2069dfce0b0,dadoonet/fscrawler,TEST_FAILURE,org.apache.poi:poi,4.1.2 -> 5.2.2,runtime.behaviour-change,remove-dependency,149
+de20387b7a373cf20daa590247a1b65876ebca38,btrplace/scheduler,TEST_FAILURE,net.minidev:json-smart,2.4.8 -> 2.4.9,runtime.behaviour-change,wait-for-upstream-patch,97
+a9c9228182e2e46c98643332f65b0fe372f0a9e4,camunda-community-hub/camunda-platform-7-camel,TEST_FAILURE,jakarta.xml.bind:jakarta.xml.bind-api,2.3.2 -> 3.0.1,runtime.linkage-error,keep-old-version,99
+532ba2101316be180cc065ba70760fcb4a650056,googleapis/java-bigtable,ENFORCER_FAILURE,com.google.cloud:google-cloud-monitoring-bom,3.6.0 -> 3.7.0,enforcer.upper-bound,adopt-with-build-changes,123
+8f91818349e823e5d865eb3ebdf561da7ae1cfd8,googleapis/gax-java,ENFORCER_FAILURE,com.google.http-client:google-http-client-bom,1.42.2 -> 1.42.3,enforcer.upper-bound,adopt-with-build-changes,140
