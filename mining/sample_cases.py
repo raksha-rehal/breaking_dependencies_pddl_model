@@ -6,6 +6,9 @@ Usage: python mining/sample_cases.py <bump_dir> <n> <out_csv> [--seed 834] [--ma
 --extend draws <n> NEW cases (not in the existing sample), counts the existing cases
 towards the per-project cap, continues the labelling order/batches after the existing
 ones, and writes existing + new cases to <out_csv> (column `round` = existing max + 1).
+--all (with --extend) takes EVERY remaining BUMP case instead (no stratification or project
+cap; <n> is ignored), e.g. the RQ2 test set: `<bump_dir> 0 data/rq2/cases.csv --extend
+data/rq1/sample.csv --all --seed 836`.
 Use --min-per-category 0 with it.
 
 The RQ1 sample: `<bump_dir> 100 data/rq1/sample.csv` (round 1, 99 cases), then
@@ -63,6 +66,7 @@ def main():
     ap.add_argument("--max-per-project", type=int, default=2)
     ap.add_argument("--min-per-category", type=int, default=3)
     ap.add_argument("--extend", default=None)
+    ap.add_argument("--all", action="store_true")
     a = ap.parse_args()
     rng = random.Random(a.seed)
 
@@ -73,6 +77,8 @@ def main():
     by_cat = defaultdict(list)
     for c in cases:
         by_cat[c["failure_category"]].append(c)
+    if a.all:
+        a.n, a.max_per_project, a.min_per_category = len(cases), 10**6, 0
     alloc = allocate(Counter({k: len(v) for k, v in by_cat.items()}), a.n, a.min_per_category)
 
     per_project = Counter((c["org"], c["project"]) for c in existing)

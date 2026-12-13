@@ -1,0 +1,17 @@
+; case 919c808279d233d4babd9b2321606620786febaa
+(define (problem case-919c808279)
+  (:domain dependency-break-recovery)
+  (:objects proj - project dep - dependency)
+  (:init
+    (uses proj dep)
+    (broken proj)
+    (unresolvable dep)
+    (= (total-cost) 0)
+    (used-directly-in-code proj dep)
+    (= (cost-keep dep) 65)
+    (= (cost-wait dep) 129)
+    (= (cost-remove dep) 390)
+    (= (cost-adopt-build dep) 236)
+    (= (cost-adopt-code dep) 243))
+  (:goal (build-passing proj))
+  (:metric minimize (total-cost)))

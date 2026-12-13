@@ -6,7 +6,8 @@
 # Breaking commits missing from the default branch are fetched from pull/<N>/head.
 set -u
 sample=$1; dest=$2; mkdir -p "$dest"
-python3 - "$sample" <<'PY' | sort -u > "$dest/.projects"
+list=$(mktemp); trap 'rm -f "$list"' EXIT   # private list, so parallel runs don't collide
+python3 - "$sample" <<'PY' | sort -u > "$list"
 import csv, sys
 for r in csv.DictReader(open(sys.argv[1])):
     print(r["org"], r["project"])
@@ -17,7 +18,7 @@ while read -r org proj; do
   echo "clone $org/$proj"
   GIT_TERMINAL_PROMPT=0 git clone -q --single-branch "https://github.com/$org/$proj.git" "$d" \
     || { echo "FAILED $org/$proj"; rm -rf "$d"; }
-done < "$dest/.projects"
+done < "$list"
 # make sure each breaking commit is present
 python3 - "$sample" <<'PY' | while read -r org proj commit pr; do
 import csv, sys

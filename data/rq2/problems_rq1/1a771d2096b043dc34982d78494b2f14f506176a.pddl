@@ -1,0 +1,18 @@
+; case 1a771d2096b043dc34982d78494b2f14f506176a
+(define (problem case-1a771d2096)
+  (:domain dependency-break-recovery)
+  (:objects proj - project dep - dependency)
+  (:init
+    (uses proj dep)
+    (broken proj)
+    (lock-stale dep)
+    (= (total-cost) 0)
+    (newer-version-available dep)
+    (used-directly-in-code proj dep)
+    (= (cost-keep dep) 62)
+    (= (cost-wait dep) 207)
+    (= (cost-remove dep) 337)
+    (= (cost-adopt-build dep) 190)
+    (= (cost-adopt-code dep) 190))
+  (:goal (build-passing proj))
+  (:metric minimize (total-cost)))

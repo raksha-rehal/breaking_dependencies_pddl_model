@@ -1,0 +1,17 @@
+; case 38eb09ebe87b73681489df7f8bac6d3eadebb1a1
+(define (problem case-38eb09ebe8)
+  (:domain dependency-break-recovery)
+  (:objects proj - project dep - dependency)
+  (:init
+    (uses proj dep)
+    (broken proj)
+    (toolchain-mismatch dep)
+    (= (total-cost) 0)
+    (newer-version-available dep)
+    (= (cost-keep dep) 22)
+    (= (cost-wait dep) 356)
+    (= (cost-remove dep) 477)
+    (= (cost-adopt-build dep) 209)
+    (= (cost-adopt-code dep) 330))
+  (:goal (build-passing proj))
+  (:metric minimize (total-cost)))

@@ -1,0 +1,16 @@
+; case 94380c9eb5be989b7e60e0353a03b03ff4687674
+(define (problem case-94380c9eb5)
+  (:domain dependency-break-recovery)
+  (:objects proj - project dep - dependency)
+  (:init
+    (uses proj dep)
+    (broken proj)
+    (runtime-broken dep)
+    (= (total-cost) 0)
+    (= (cost-keep dep) 54)
+    (= (cost-wait dep) 154)
+    (= (cost-remove dep) 248)
+    (= (cost-adopt-build dep) 282)
+    (= (cost-adopt-code dep) 285))
+  (:goal (build-passing proj))
+  (:metric minimize (total-cost)))

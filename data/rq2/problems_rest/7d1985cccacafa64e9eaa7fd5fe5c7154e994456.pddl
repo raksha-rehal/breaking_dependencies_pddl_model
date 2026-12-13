@@ -1,0 +1,18 @@
+; case 7d1985cccacafa64e9eaa7fd5fe5c7154e994456
+(define (problem case-7d1985ccca)
+  (:domain dependency-break-recovery)
+  (:objects proj - project dep - dependency)
+  (:init
+    (uses proj dep)
+    (broken proj)
+    (toolchain-mismatch dep)
+    (= (total-cost) 0)
+    (newer-version-available dep)
+    (used-directly-in-code proj dep)
+    (= (cost-keep dep) 28)
+    (= (cost-wait dep) 327)
+    (= (cost-remove dep) 457)
+    (= (cost-adopt-build dep) 191)
+    (= (cost-adopt-code dep) 310))
+  (:goal (build-passing proj))
+  (:metric minimize (total-cost)))

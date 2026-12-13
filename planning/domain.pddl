@@ -1,106 +1,71 @@
-; Breaking dependency update recovery: draft domain v0 (RQ1 output).
-; Failure-state predicates = codebook families (analysis/codebook.md).
-; Actions = developer recovery strategies + build-level repairs.
-; Costs are placeholders; RQ2 will ground them in the RQ1 frequencies.
+; Breaking dependency update recovery: domain v1 (RQ2).
+; One action per developer recovery strategy from the RQ1 codebook (analysis/codebook.md).
+; Preconditions use facts of the case (planning/make_problems.py):
+;   - (newer-version-available ?d): a release newer than the breaking one appeared on Maven
+;     Central within the recovery window (or already existed at the break, for the day-0 check)
+;   - (used-directly-in-code ?p ?d): the project's own sources import the library
+;   - one failure-family predicate per codebook family, from the build log
+; Costs are set per problem from how often developers chose each strategy for this failure
+; family in OTHER projects (leave-one-project-out), so the cheapest applicable action is the
+; strategy developers most often use in this situation. Applicability, not cost, is where the
+; case's facts change the decision. The v0 draft with finer repair actions is in git history.
 (define (domain dependency-break-recovery)
-  (:requirements :strips :typing :negative-preconditions :action-costs)
-  (:types project dependency version)
+  (:requirements :strips :typing :negative-preconditions :disjunctive-preconditions :action-costs)
+  (:types project dependency)
 
   (:predicates
     (uses ?p - project ?d - dependency)
-    (current ?d - dependency ?v - version)
-    (previous ?d - dependency ?v - version)          ; version before the update
-    (newer-version-available ?d - dependency ?v - version)
+    (newer-version-available ?d - dependency)
     (used-directly-in-code ?p - project ?d - dependency)
-    (removed ?p - project ?d - dependency)
-    ; failure states (one per codebook family)
-    (api-broken ?d - dependency)                     ; api.*
-    (runtime-broken ?d - dependency)                 ; runtime.*, test.*
-    (toolchain-mismatch ?d - dependency)             ; toolchain.*, enforcer.bytecode/java-version
-    (version-conflict ?d - dependency)               ; enforcer.upper-bound / convergence / duplicate
-    (platform-too-old ?d - dependency)               ; enforcer.platform-version
-    (lock-stale ?d - dependency)                     ; lock.*
-    (unresolvable ?d - dependency)                   ; resolution.*
-    (warnings-fatal ?d - dependency)                 ; werror.*
+    ; failure state of the build (codebook families)
+    (api-broken ?d - dependency)            ; api.*        : code no longer compiles against the library
+    (runtime-broken ?d - dependency)        ; runtime.*, test.* : tests fail at run time
+    (toolchain-mismatch ?d - dependency)    ; toolchain.*  : needs a newer Java / Kotlin
+    (rule-violated ?d - dependency)         ; enforcer.*   : a build rule (versions, Java level) fails
+    (lock-stale ?d - dependency)            ; lock.*       : dependency lock file out of date
+    (unresolvable ?d - dependency)          ; resolution.* : artifact can't be downloaded
+    (warnings-fatal ?d - dependency)        ; werror.*     : new warnings treated as errors
+    (build-tool-broken ?d - dependency)     ; build.*      : a build plugin step fails
+    (broken ?p - project)
     (build-passing ?p - project))
 
   (:functions (total-cost) - number
-              (revert-cost ?d - dependency) - number   ; higher when staying behind is risky
-              (wait-cost ?d - dependency) - number
-              (code-change-cost ?d - dependency) - number)
+              (cost-keep ?d - dependency) - number
+              (cost-wait ?d - dependency) - number
+              (cost-remove ?d - dependency) - number
+              (cost-adopt-build ?d - dependency) - number
+              (cost-adopt-code ?d - dependency) - number)
 
-  ; --- strategy: keep the old version (reject the update) ---
+  ; reject the update: go back to the version before it
   (:action keep-old-version
-    :parameters (?p - project ?d - dependency ?vnew ?vold - version)
-    :precondition (and (uses ?p ?d) (current ?d ?vnew) (previous ?d ?vold))
-    :effect (and (not (current ?d ?vnew)) (current ?d ?vold)
-                 (not (api-broken ?d)) (not (runtime-broken ?d)) (not (toolchain-mismatch ?d))
-                 (not (version-conflict ?d)) (not (platform-too-old ?d)) (not (lock-stale ?d))
-                 (not (unresolvable ?d)) (not (warnings-fatal ?d))
-                 (increase (total-cost) (revert-cost ?d))))
+    :parameters (?p - project ?d - dependency)
+    :precondition (and (uses ?p ?d) (broken ?p))
+    :effect (and (not (broken ?p)) (build-passing ?p) (increase (total-cost) (cost-keep ?d))))
 
-  ; --- strategy: skip the breaking release, adopt a later one ---
-  ; Optimistic: assumes the later release fixes the break (checked by rebuild in RQ2).
+  ; skip the breaking release and move to a later one
   (:action wait-for-upstream-patch
-    :parameters (?p - project ?d - dependency ?vnew ?vpatch - version)
-    :precondition (and (uses ?p ?d) (current ?d ?vnew) (newer-version-available ?d ?vpatch))
-    :effect (and (not (current ?d ?vnew)) (current ?d ?vpatch)
-                 (not (api-broken ?d)) (not (runtime-broken ?d)) (not (version-conflict ?d))
-                 (not (unresolvable ?d)) (not (lock-stale ?d))
-                 (increase (total-cost) (wait-cost ?d))))
+    :parameters (?p - project ?d - dependency)
+    :precondition (and (uses ?p ?d) (broken ?p) (newer-version-available ?d))
+    :effect (and (not (broken ?p)) (build-passing ?p) (increase (total-cost) (cost-wait ?d))))
 
-  ; --- strategy: remove the dependency (only if the code doesn't use it directly) ---
+  ; drop the dependency: only possible if the project's own code doesn't use it
   (:action remove-dependency
     :parameters (?p - project ?d - dependency)
-    :precondition (and (uses ?p ?d) (not (used-directly-in-code ?p ?d)))
-    :effect (and (not (uses ?p ?d)) (removed ?p ?d)
-                 (not (api-broken ?d)) (not (runtime-broken ?d)) (not (toolchain-mismatch ?d))
-                 (not (version-conflict ?d)) (not (platform-too-old ?d)) (not (lock-stale ?d))
-                 (not (unresolvable ?d)) (not (warnings-fatal ?d))
-                 (increase (total-cost) 3)))
+    :precondition (and (uses ?p ?d) (broken ?p) (not (used-directly-in-code ?p ?d)))
+    :effect (and (not (broken ?p)) (not (uses ?p ?d)) (build-passing ?p)
+                 (increase (total-cost) (cost-remove ?d))))
 
-  ; --- strategy: adopt with code changes ---
-  (:action adapt-code-to-api
+  ; take the breaking version, changing only build files: impossible when code that uses
+  ; the library no longer compiles
+  (:action adopt-with-build-changes
     :parameters (?p - project ?d - dependency)
-    :precondition (and (uses ?p ?d) (used-directly-in-code ?p ?d) (api-broken ?d))
-    :effect (and (not (api-broken ?d)) (increase (total-cost) (code-change-cost ?d))))
+    :precondition (and (uses ?p ?d) (broken ?p)
+                       (or (not (api-broken ?d)) (not (used-directly-in-code ?p ?d))))
+    :effect (and (not (broken ?p)) (build-passing ?p) (increase (total-cost) (cost-adopt-build ?d))))
 
-  (:action fix-runtime-behaviour
+  ; take the breaking version and change the project's code: needs code that uses the library
+  (:action adopt-with-code-changes
     :parameters (?p - project ?d - dependency)
-    :precondition (and (uses ?p ?d) (runtime-broken ?d) (not (api-broken ?d)))
-    :effect (and (not (runtime-broken ?d)) (increase (total-cost) (code-change-cost ?d))))
-
-  ; --- strategy: adopt with build changes ---
-  (:action align-transitive-versions
-    :parameters (?p - project ?d - dependency)
-    :precondition (and (uses ?p ?d) (version-conflict ?d))
-    :effect (and (not (version-conflict ?d)) (increase (total-cost) 2)))
-
-  (:action update-lock-file
-    :parameters (?p - project ?d - dependency)
-    :precondition (and (uses ?p ?d) (lock-stale ?d))
-    :effect (and (not (lock-stale ?d)) (increase (total-cost) 1)))
-
-  (:action upgrade-toolchain
-    :parameters (?p - project ?d - dependency)
-    :precondition (and (uses ?p ?d) (toolchain-mismatch ?d))
-    :effect (and (not (toolchain-mismatch ?d)) (increase (total-cost) 4)))
-
-  (:action raise-platform-baseline
-    :parameters (?p - project ?d - dependency)
-    :precondition (and (uses ?p ?d) (platform-too-old ?d))
-    :effect (and (not (platform-too-old ?d)) (increase (total-cost) 4)))
-
-  (:action replace-deprecated-usages
-    :parameters (?p - project ?d - dependency)
-    :precondition (and (uses ?p ?d) (warnings-fatal ?d) (used-directly-in-code ?p ?d))
-    :effect (and (not (warnings-fatal ?d)) (increase (total-cost) (code-change-cost ?d))))
-
-  ; --- goal check: rebuild passes when no failure state remains ---
-  (:action rebuild
-    :parameters (?p - project ?d - dependency)
-    :precondition (and (not (api-broken ?d)) (not (runtime-broken ?d)) (not (toolchain-mismatch ?d))
-                       (not (version-conflict ?d)) (not (platform-too-old ?d)) (not (lock-stale ?d))
-                       (not (unresolvable ?d)) (not (warnings-fatal ?d)))
-    :effect (and (build-passing ?p) (increase (total-cost) 1)))
+    :precondition (and (uses ?p ?d) (broken ?p) (used-directly-in-code ?p ?d))
+    :effect (and (not (broken ?p)) (build-passing ?p) (increase (total-cost) (cost-adopt-code ?d))))
 )
