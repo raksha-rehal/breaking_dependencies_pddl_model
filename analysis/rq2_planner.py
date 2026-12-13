@@ -3,7 +3,7 @@
 Usage: python analysis/rq2_planner.py <rq2_dir> <out_json>
 
 Reads from <rq2_dir> (data/rq2): planner_rq1.csv (main), planner_rest.csv (451, auto labels),
-planner_rq1_day0.csv (day-0 check) and variants/*.csv (cost-context variants). Writes <out_json>
+planner_rq1_window.csv (sensitivity: newer version within 90 days, uses hindsight) and variants/*.csv (cost-context variants). Writes <out_json>
 and <rq2_dir>/planner_mismatches.csv (one row per RQ1 case where planner != developer).
 
 Mismatch cause (automatic, on the model; see analysis/codebook.md):
@@ -39,7 +39,7 @@ def summary(rows):
 def main(d, out):
     res = {"main_rq1": summary(load(f"{d}/planner_rq1.csv")),
            "rest_451_auto_labels": summary(load(f"{d}/planner_rest.csv")),
-           "rq1_day0_newer_version": summary(load(f"{d}/planner_rq1_day0.csv")),
+           "rq1_window_newer_version_hindsight": summary(load(f"{d}/planner_rq1_window.csv")),
            "variants": {os.path.basename(f)[:-4]: summary(load(f))["planner_match"]
                         for f in sorted(glob.glob(f"{d}/variants/*.csv"))}}
     rows = load(f"{d}/planner_rq1.csv")

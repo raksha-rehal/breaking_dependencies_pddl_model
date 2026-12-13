@@ -15,6 +15,7 @@
     (= (cost-wait dep) 301)
     (= (cost-remove dep) 561)
     (= (cost-adopt-build dep) 294)
-    (= (cost-adopt-code dep) 109))
+    (= (cost-adopt-code dep) 109)
+    (= (cost-accept dep) 0))
   (:goal (build-passing proj))
   (:metric minimize (total-cost)))

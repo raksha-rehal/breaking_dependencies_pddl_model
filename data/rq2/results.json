@@ -5,7 +5,7 @@
     "planner_pct": 59.5,
     "baseline_match": 47,
     "baseline_pct": 56.0,
-    "developer_allowed": 83,
+    "developer_allowed": 74,
     "mcnemar": {
       "only_planner": 9,
       "only_baseline": 6,
@@ -22,7 +22,7 @@
     "planner_pct": 50.8,
     "baseline_match": 117,
     "baseline_pct": 49.2,
-    "developer_allowed": 227,
+    "developer_allowed": 201,
     "mcnemar": {
       "only_planner": 23,
       "only_baseline": 19,
@@ -33,13 +33,13 @@
       "adopt-with-build-changes": 54
     }
   },
-  "rq1_day0_newer_version": {
+  "rq1_window_newer_version_hindsight": {
     "n": 84,
     "planner_match": 50,
     "planner_pct": 59.5,
     "baseline_match": 47,
     "baseline_pct": 56.0,
-    "developer_allowed": 74,
+    "developer_allowed": 83,
     "mcnemar": {
       "only_planner": 9,
       "only_baseline": 6,
@@ -55,10 +55,14 @@
     "rest_family+size+foot": 102,
     "rest_family+size": 119,
     "rest_family": 121,
+    "rest_nb": 113,
+    "rest_nb2": 110,
     "rq1_family+foot": 45,
     "rq1_family+size+foot": 37,
     "rq1_family+size": 48,
-    "rq1_family": 50
+    "rq1_family": 50,
+    "rq1_nb": 39,
+    "rq1_nb2": 39
   },
   "per_family": {
     "api-broken": {
@@ -105,8 +109,8 @@
   "mismatches": {
     "n": 34,
     "by_cause": {
-      "missing-fact": 33,
-      "precondition-too-strict": 1
+      "missing-fact": 24,
+      "precondition-too-strict": 10
     },
     "by_developer_vs_planner": {
       "adopt-with-code-changes -> keep-old-version": 11,

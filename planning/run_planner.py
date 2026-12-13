@@ -27,7 +27,8 @@ def solve(fd, domain, prob):
         if not os.path.exists(plan):
             return "no-plan", "", res.stdout[-300:]
         txt = open(plan).read()
-        act = re.search(r"^\((\S+)", txt, re.M).group(1)
+        acts = re.findall(r"^\((\S+)", txt, re.M)
+        act = next((x for x in acts if x in STRATEGIES), acts[0] if acts else "no-plan")  # skip accept-update
         cost = re.search(r"cost = (\d+)", txt).group(1)
         return act, cost, ""
 

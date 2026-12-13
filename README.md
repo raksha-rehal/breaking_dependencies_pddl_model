@@ -97,8 +97,16 @@ data/rq1/
   labels_coder2.csv              the blind second labeller's labels and rationales
   results.json                   all RQ1 statistics and agreement
 planning/
-  domain.pddl                    draft PDDL domain (:action-costs)
-  example_problem.pddl           one hand-written problem
+  domain.pddl                    PDDL domain v3 (two-stage decision, :action-costs)
+  maven_versions.py              release dates per library (Maven Central / Jenkins)
+  code_use.py                    does the project import the library?
+  break_size.py                  compile errors / failing tests / enforcer rules per case
+  make_problems.py               one problem per case, leave-one-project-out costs
+  run_planner.py                 Fast Downward + comparison with the developer
+agents/                          LLM agent runs (RQ2), on a machine with Docker
+  run_pilot.sh, Dockerfile.agent, prompt.txt, flag_silent.py, pilot_cases.py, docker_check.sh
+analysis/rq2_planner.py          agreement, baseline, McNemar, mismatch causes
+data/rq2/                        facts, problems, planner and agent results
 ```
 
 ## Reproducing RQ1
@@ -126,12 +134,62 @@ Notes on reproducing:
 - **Blind kappa can't be recomputed from the final labels.** It is measured against the labels as they were before adjudication, so it is stored as a record in `results.json`.
 - **Rerunning the second labeller** (`python analysis/agreement.py pack ...`, then an LLM labelling with `analysis/codebook.md`) gives new, slightly different labels.
 
-## Planning
+## RQ2/RQ3: the planner (Dec 13)
 
-`planning/domain.pddl` was tested with Fast Downward 24.06.1:
+**Model** (`planning/domain.pddl`, v3). There is one action per developer strategy, and the decision has two stages:
+- **Stage 1:** `keep-old-version` (reject the update) or `accept-update`.
+- **Stage 2:** after accepting, `wait-for-upstream-patch`, `remove-dependency`, `adopt-with-build-changes` or `adopt-with-code-changes`.
+
+Preconditions use facts per case:
+- **newer-version-available:** a stable release newer than the breaking one existed *on the day of the break*. This uses no hindsight; the 90-day version is kept as a sensitivity check.
+- **used-directly-in-code:** the project's sources import the library's packages, checked from the jar on Maven Central or Jenkins.
+- **failure family:** from the RQ1 codebook.
+- **Context facts:** large break and major update.
+
+Costs: `-100 ln p(strategy | failure family)` from the hand-checked RQ1 labels, learned **leave-one-project-out**, so a case's own project never informs its costs. The planner is Fast Downward 24.06.1, `astar(blind())`.
+
+| Strategy agreement with developers | Planner | Always keep (baseline) | McNemar p |
+|---|---|---|---|
+| 120 RQ1 cases (84 with a developer strategy) | **50/84 (59.5%)** | 47/84 (56.0%) | .61 |
+| 451 other BUMP cases (automatic labels) | 121/238 (50.8%) | 117/238 (49.2%) | .64 |
+
+The planner beats "always keep" only slightly, and the difference is not significant.
+
+**What we tried.** Each variant was chosen before testing, tuned on the 120 only, then checked once on the 451:
+
+| Cost model | 120 | 451 |
+|---|---|---|
+| failure family (**final**) | **50** | **121** |
+| + major update | 48 | 119 |
+| + code footprint (files importing the library) | 45 | 102 |
+| + both | 37 | 102 |
+| naive Bayes: family + major + break size | 39 | 113 |
+| naive Bayes, two-stage | 39 | 110 |
+
+Even a model that memorises the most common strategy for every combination of facts reaches only 51/84 (family) to 64/84 (all facts, 38 groups for 84 cases). **The extractable facts only weakly determine what developers do**, which fits the RQ1 finding that "keep" is often inaction.
+
+**RQ3, why the planner is wrong** (`data/rq2/planner_mismatches.csv`, 34 mismatches on the 120):
+- **24 "missing fact":** the developer's strategy was allowed, but no fact favoured it over the family's majority choice. The largest group is adopt-with-code-changes predicted as keep.
+- **10 "precondition too strict":** 9 of these are developers who *waited for a release that did not exist yet* on the day of the break. A classical (deterministic, fully observable) model cannot express betting on a future fix without hindsight; that needs uncertainty (probabilistic or non-deterministic planning).
+- **Model bug fixed:** a BOM or parent artifact was treated as "not used by the code" (java-translate).
+
+**LLM agent pilot** (`agents/`, `data/rq2/agent_pilot/`): Claude Code (`claude-sonnet-5-5`, Claude Code 2.1.288) on 10 cases, run on Docker Desktop on Apple Silicon.
+- **Setup:** the agent works in a native Java 11 / Maven 3.9.2 copy of the BUMP project. The result is rebuilt in the original BUMP image, and a `-pre` image control build separates environmental failures.
+- **Strategy agreement:** 6/10 (planner 6/10).
+- **Builds:** 8 of 9 valid rebuilds pass (1 excluded: the untouched project also hangs under emulation).
+- **Hidden fixes:** none.
+- **Cost:** $0.78 in total.
+- The full run is 84 cases, plus 2 repeats on 20.
 
 ```bash
-fast-downward.py planning/domain.pddl planning/example_problem.pddl --search "astar(lmcut())"
+D=data/rq2; FD=~/work/downward
+python mining/sample_cases.py $BUMP 0 $D/cases.csv --extend data/rq1/sample.csv --all --seed 836
+python planning/maven_versions.py $D/cases.csv $D/maven_versions.json
+python planning/code_use.py $D/cases.csv $CLONES <jar_cache> $D/code_use.jsonl
+python planning/break_size.py $BUMP $D/cases.csv $D/break_size.jsonl
+python planning/make_problems.py data/rq1/labels.csv data/rq1/evidence.jsonl $D/maven_versions.json \
+       $D/code_use.jsonl data/rq1/labels.csv $D/problems_rq1 --break-size $D/break_size.jsonl
+python planning/run_planner.py $FD planning/domain.pddl $D/problems_rq1 $D/planner_rq1.csv
+python analysis/rq2_planner.py $D $D/results.json
+bash agents/run_pilot.sh $D/agent_cases.csv <out_dir>       # on a machine with Docker
 ```
-
-With placeholder action costs, the planner picks the trivial "revert" plan. The next step is to ground the costs and preconditions in the RQ1 data.
