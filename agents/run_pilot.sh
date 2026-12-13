@@ -3,6 +3,7 @@
 # fresh container and flag silent fixes. Runs on a machine with Docker (macOS or Linux, bash 3.2+).
 #
 # Usage: bash agents/run_pilot.sh <cases_csv> <out_dir> [<first_n_cases>]
+#   Rerunning with the same <out_dir> skips runs already in results.csv (resume / extend).
 #   run from the repo root (or a copy of the agents/ folder + the cases CSV).
 # Settings (environment variables):
 #   MODEL=claude-sonnet-5-5   model id (pinned, recorded)        MAX_TURNS=60   TIMEOUT_MIN=30
@@ -44,23 +45,32 @@ for r in rows[:n]:
     dep, (old, new) = r["dependency"], [v.strip() for v in r["versions"].split("->")]
     print(r["case"], dep, old, new, sep="\t")
 PY
-TOTAL=$(( $(wc -l < "$OUT/.todo") * REPEAT )); DONE=0; T0=$(date +%s)
-echo "pilot: $TOTAL runs, model $MODEL, Claude Code $CV, max $MAX_TURNS turns / $TIMEOUT_MIN min per run"
+TOTAL=0
+while IFS=$'\t' read -r c _; do for k in $(seq 1 "$REPEAT"); do grep -q "^$c,$k," "$RES" || TOTAL=$((TOTAL + 1)); done; done < "$OUT/.todo"
+DONE=0; T0=$(date +%s)
+say() { printf "      %s  %s\n" "$(date +%H:%M:%S)" "$*"; }
+echo "pilot: $TOTAL runs to do (finished runs in $RES are skipped), model $MODEL, Claude Code $CV, max $MAX_TURNS turns / $TIMEOUT_MIN min per run"
 
 while IFS=$'\t' read -r c dep old new; do
   base="$IMG:$c-breaking"
+  todo_k=""; for k in $(seq 1 "$REPEAT"); do grep -q "^$c,$k," "$RES" || todo_k="$todo_k $k"; done
+  [ -z "$todo_k" ] && continue
+  echo "== ${c:0:10} ($dep $old -> $new)"
+  say "pulling BUMP image"
   docker pull -q --platform $AMD "$base" >/dev/null || { echo "$c: pull failed"; continue; }
   wd=$(docker image inspect "$base" --format '{{.Config.WorkingDir}}')
   m2=$(docker run --rm --platform $AMD --entrypoint sh "$base" -c 'ls -d "$HOME/.m2" /root/.m2 2>/dev/null | head -1')
+  say "building agent image"
   docker build -q -t "bump-agent:$c" --build-arg BASE="$base" --build-arg WD="$wd" --build-arg M2="${m2:-/root/.m2}" \
     --build-arg CLAUDE_VERSION="$CV" "$OUT/.ctx" > "$OUT/.build-$c.log" 2>&1 \
     || { echo "$c: agent image build failed (see $OUT/.build-$c.log)"; tail -5 "$OUT/.build-$c.log"; continue; }
   # fidelity check: the copied project must still fail in the native image (offline, like BUMP)
   mkdir -p "$OUT/$c"
+  say "baseline build (should fail)"
   docker run --rm --network none "bump-agent:$c" sh -c 'mvn -o clean test -B' > "$OUT/$c/baseline.log" 2>&1 \
     && baseline=PASSES || baseline=fails
   [ $baseline = PASSES ] && echo "$c: WARNING the build passes in the native image before the agent (see baseline.log)"
-  for k in $(seq 1 "$REPEAT"); do
+  for k in $todo_k; do
     d="$OUT/$c/r$k"; rm -rf "$d"; mkdir -p "$d"; name="agent-${c:0:12}-r$k"
     sed -e "s|{dependency}|$dep|; s|{old_version}|$old|; s|{new_version}|$new|" "$HERE/prompt.txt" > "$d/prompt.txt"
     docker rm -f "$name" >/dev/null 2>&1
@@ -68,13 +78,17 @@ while IFS=$'\t' read -r c dep old new; do
     docker cp -q "$name:$wd" "$d/before"
     docker cp -q "$d/prompt.txt" "$name:/tmp/prompt.txt"
     s=$(date +%s)
+    say "agent running (run $k; limit $TIMEOUT_MIN min)"
+    ( m=0; while sleep 60; do m=$((m + 1)); say "  ... agent still working, ${m} min, transcript $(wc -l < "$d/transcript.jsonl" | tr -d ' ') lines"; done ) &
+    TICK=$!
     docker exec -w "$wd" -e M="$MODEL" -e N="$MAX_TURNS" -e T="$TIMEOUT_MIN" "$name" sh -c \
       'timeout -k 30 "${T}m" claude -p "$(cat /tmp/prompt.txt)" --model "$M" --max-turns "$N" --output-format stream-json --verbose --dangerously-skip-permissions' \
       > "$d/transcript.jsonl" 2> "$d/agent.err"
-    astat=$?; wall=$(( $(date +%s) - s ))
+    astat=$?; wall=$(( $(date +%s) - s )); kill $TICK 2>/dev/null; wait $TICK 2>/dev/null
     docker cp -q "$name:$wd" "$d/after"; docker rm -f "$name" >/dev/null
     diff -ruN -x target -x .claude "$d/before" "$d/after" > "$d/diff.patch"
     # rebuild the agent's result in a fresh container from the original breaking image
+    say "final rebuild in the original BUMP image"
     s=$(date +%s)
     docker run --rm --platform $AMD -v "$d/after:/mnt/after:ro" --entrypoint sh "$base" -c \
       "rm -rf '$wd' && cp -a /mnt/after '$wd' && cd '$wd' && timeout 30m mvn clean test -B" > "$d/rebuild.log" 2>&1
