@@ -1,0 +1,13 @@
+# Native (host-CPU) copy of a BUMP image: the project + Maven cache from the amd64 BUMP image,
+# in the same toolchain (Java 11 + Maven 3.9.2) built for the host CPU. Used by native_recheck.sh
+# to re-run rebuilds that timed out under Rosetta emulation. Same as Dockerfile.agent minus Node/Claude Code.
+# Built with --build-arg BASE=<bump image> WD=<workdir> M2=<maven cache dir>
+ARG BASE
+FROM --platform=linux/amd64 ${BASE} AS bump
+
+FROM maven:3.9.2-eclipse-temurin-11
+ARG WD
+ARG M2=/root/.m2
+COPY --from=bump ${M2} /root/.m2
+COPY --from=bump ${WD} ${WD}
+WORKDIR ${WD}
