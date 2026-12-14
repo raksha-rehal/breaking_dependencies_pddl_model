@@ -52,6 +52,19 @@ TOTAL=0
 while IFS=$'\t' read -r c _; do for k in $(seq 1 "$REPEAT"); do grep -q "^$c,$k," "$RES" || TOTAL=$((TOTAL + 1)); done; done < "$OUT/.todo"
 DONE=0; T0=$(date +%s)
 say() { printf "      %s  %s\n" "$(date +%H:%M:%S)" "$*"; }
+# limited <secs> <container-name> <docker run args...>: run a container and kill it from the host after <secs>.
+# The in-container `timeout` alone is not enough: under Rosetta some builds never received its signals.
+# A killed container exits 137, which is recorded as "timeout".
+limited() {
+  local secs=$1 cname=$2; shift 2
+  docker rm -f "$cname" >/dev/null 2>&1
+  docker run --name "$cname" "$@" & local pid=$!
+  ( sleep "$secs"; docker kill "$cname" >/dev/null 2>&1 ) & local wd=$!
+  wait $pid; local rc=$?
+  kill $wd 2>/dev/null; pkill -P $wd sleep 2>/dev/null
+  docker rm -f "$cname" >/dev/null 2>&1
+  return $rc
+}
 echo "pilot: $TOTAL runs to do (finished runs in $RES are skipped), model $MODEL, Claude Code $CV, max $MAX_TURNS turns / $TIMEOUT_MIN min per run"
 
 while IFS=$'\t' read -r c dep old new; do
@@ -70,7 +83,7 @@ while IFS=$'\t' read -r c dep old new; do
   # fidelity check: the copied project must still fail in the native image (offline, like BUMP)
   mkdir -p "$OUT/$c"
   say "baseline build (should fail)"
-  docker run --rm --network none "bump-agent:$c" sh -c 'mvn -o clean test -B' > "$OUT/$c/baseline.log" 2>&1 \
+  limited 1860 "base-${c:0:12}" --rm --network none "bump-agent:$c" sh -c 'mvn -o clean test -B' > "$OUT/$c/baseline.log" 2>&1 \
     && baseline=PASSES || baseline=fails
   [ $baseline = PASSES ] && echo "$c: WARNING the build passes in the native image before the agent (see baseline.log)"
   for k in $todo_k; do
@@ -93,7 +106,7 @@ while IFS=$'\t' read -r c dep old new; do
     # rebuild the agent's result in a fresh container from the original breaking image
     say "final rebuild in the original BUMP image"
     s=$(date +%s)
-    docker run --rm --platform $AMD -v "$d/after:/mnt/after:ro" --entrypoint sh "$base" -c \
+    limited 1890 "rebuild-${c:0:12}-r$k" --rm --platform $AMD -v "$d/after:/mnt/after:ro" --entrypoint sh "$base" -c \
       "rm -rf '$wd' && cp -a /mnt/after '$wd' && cd '$wd' && timeout -k 60 30m mvn clean test -B -Dsurefire.timeout=1200" > "$d/rebuild.log" 2>&1
     rb=$?; rbs=$(( $(date +%s) - s ))
     if [ $rb -eq 0 ]; then rebuild=pass; elif [ $rb -eq 124 ] || [ $rb -eq 137 ]; then rebuild=timeout; else rebuild=fail; fi
@@ -103,7 +116,7 @@ while IFS=$'\t' read -r c dep old new; do
     if [ $rebuild != pass ]; then
       say "rebuild $rebuild; control build of the pre-update image"
       if [ -f "$OUT/$c/control.result" ]; then control=$(cat "$OUT/$c/control.result"); else
-        docker run --rm --platform $AMD --entrypoint sh "$IMG:$c-pre" -c "timeout -k 60 30m mvn clean test -B" > "$OUT/$c/control_pre.log" 2>&1
+        limited 1890 "control-${c:0:12}" --rm --platform $AMD --entrypoint sh "$IMG:$c-pre" -c "timeout -k 60 30m mvn clean test -B" > "$OUT/$c/control_pre.log" 2>&1
         cr=$?; if [ $cr -eq 0 ]; then control=pre-passes; elif [ $cr -eq 124 ] || [ $cr -eq 137 ]; then control=pre-timeout; else control=pre-fails; fi
         echo $control > "$OUT/$c/control.result"; fi
     fi
