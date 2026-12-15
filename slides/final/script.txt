@@ -1,8 +1,8 @@
 CISC 834 final presentation: speaking script
 When a Dependency Update Breaks the Build (Raksha Rehal)
 
-About 1,000 words, roughly 7.5 to 8 minutes at a relaxed pace (about 130 words a minute).
-The time in brackets is a rough target for each slide. Slide 19 (References) is not read aloud.
+About 1,100 words, roughly 8 to 8.5 minutes at a relaxed pace (about 130 words a minute).
+The time in brackets is a rough target for each slide. Slide 20 (References) is not read aloud.
 
 
 SLIDE 1: Title  [10 s]
@@ -36,7 +36,7 @@ SLIDE 5: Dataset: BUMP  [25 s]
 My data is BUMP, a published set of 571 real breaking updates from 153 Java projects, almost all
 opened by bots. Each case comes with Docker images, so any fix can be rebuilt and tested.
 What BUMP doesn't say is what the developer did next, so I mined that from each project's
-history. I worked with a sample of 120 cases.
+history. I sampled 120 cases.
 
 
 SLIDE 6: Classical Planning in One Slide  [30 s]
@@ -48,58 +48,70 @@ The agent is Claude Code, an AI that can read the project, run commands and edit
 
 
 SLIDE 7: Approach at a Glance  [15 s]
-For each case I get three answers: what the developer did, what the planner chooses, and what
-the agent does. All three use the same labels, so I can compare them directly.
+For each case I get three answers, from the developer, the planner and the agent, all with the
+same labels, so I can compare them directly.
 
 
-SLIDE 8: RQ1 Approach  [20 s]
-For RQ1, I read each build log to see why it failed, and the next three months of history to see
-what the developer did. I labelled in batches of ten until no new labels appeared, and an
-independent second labeller checked the labels.
+SLIDE 8: How the Results Are Tested  [30 s]
+To check my results, I used four standard tests. Cohen's kappa measures whether two independent
+labellers agree, beyond what chance would give; 1 is perfect, and above 0.8 is strong. McNemar's
+test asks, on the same cases, whether one method is right more often than another. Chi-square,
+and Fisher's exact test for small counts, ask whether two groups have a different mix of
+outcomes. I only call a result significant if p is below 0.01, which is stricter than usual.
 
 
-SLIDE 9: RQ1 Findings  [25 s]
-It's a small, closed set: 21 failure states and just 5 strategies, and agreement between the
-labellers was good. The surprise: 70 percent of developers did NOT adopt the breaking version.
-Keeping the old version was the most common choice. So "make it work" is often not what
-developers do.
+SLIDE 9: RQ1 Approach  [20 s]
+For RQ1, I read each build log to see why it failed, and three months of history to see what the
+developer did. I labelled in batches of ten until no new labels appeared, and a second,
+independent labeller checked them.
 
 
-SLIDE 10: RQ2 Approach: The Planner  [25 s]
+SLIDE 10: RQ1 Findings  [35 s]
+It's a small, closed set: 21 failure states and just 5 strategies. The two labellers agreed
+strongly, with a kappa of 0.82. The surprise: 70 percent of developers did NOT adopt the breaking
+version. And a chi-square test shows the choice depends on the type of failure, with p = 0.008:
+enforcer failures were often adopted, test failures almost never. So "make it work" is often
+not what developers do.
+
+
+SLIDE 11: RQ2 Approach: The Planner  [25 s]
 For RQ2, the 5 strategies became 5 planning actions. Each case gets its own facts, like "is a
 newer version out?" and "does the code use this library?". The costs come from what developers
 in other projects chose for the same kind of failure, so the planner never learns from the case
 it's tested on.
 
 
-SLIDE 11: RQ2 Approach: The Agent  [25 s]
+SLIDE 12: RQ2 Approach: The Agent  [25 s]
 The agent gets one fixed prompt: recover the way you would in a real project, so the build
 passes. I rebuilt every fix from scratch and checked for cheating, like deleting tests. Both
 approaches see the same 84 cases and the same version information, and I repeated the agent
 three times on 20 cases.
 
 
-SLIDE 12: RQ2 Findings: A Tie  [35 s]
+SLIDE 13: RQ2 Findings: A Tie  [45 s]
 The planner picks the developer's strategy 60 percent of the time, the agent 57 percent. But
-simply always saying no already gets 56 percent. A statistical test finds no real difference
-between them, and they're right on different cases.
-The agent is very good at fixing, though: all 124 runs built and passed, with no cheating, for
-about 7 cents and a minute each. And it was consistent across repeated runs.
+simply always saying no already gets 56 percent. McNemar's test finds no significant difference
+between the planner and the agent, p = 0.87, and neither beats always saying no. They're right on
+different cases, though.
+The agent is very good at fixing: all 124 runs built and passed, with no cheating, for about 7
+cents and a minute each. It was consistent across repeated runs, and its labels had a kappa of
+0.99.
 
 
-SLIDE 13: RQ2 Findings: What Each One Chooses  [20 s]
+SLIDE 14: RQ2 Findings: What Each One Chooses  [20 s]
 This shows why. Green is the developer, blue the planner, orange the agent. The planner mostly
 says no. The agent mostly fixes forward. And developers sometimes wait for a later release,
 which neither of them does.
 
 
-SLIDE 14: RQ3 Findings: Opposite Directions  [25 s]
+SLIDE 15: RQ3 Findings: Opposite Directions  [35 s]
 For RQ3, I sorted every mistake by direction. The planner is mostly too cautious: it said no
 when the developer moved on. The agent is mostly too eager: it fixed the update when the
-developer said no. This difference is statistically significant.
+developer said no. A chi-square test shows this difference is significant, with p = 0.0001.
+On the other hand, the agent's accuracy doesn't differ significantly by failure type.
 
 
-SLIDE 15: RQ3 Findings: Why  [30 s]
+SLIDE 16: RQ3 Findings: Why  [30 s]
 Why? The planner is missing information: the reason for the developer's choice usually isn't in
 the build log. And waiting is a bet on the future, which a planner using only today's facts
 can't make.
@@ -108,7 +120,7 @@ And when it does say no, it gives reasons like "this needs Java 17", exactly the
 planner was missing.
 
 
-SLIDE 16: Takeaways  [30 s]
+SLIDE 17: Takeaways  [30 s]
 So: breaking updates have a small set of states and recoveries, so they can be modelled as
 planning. For an AI agent, passing the build is the easy part. Choosing the right strategy is
 the hard part, and both approaches are only about as good as always saying no. They fail in
@@ -116,13 +128,13 @@ opposite ways, and each has what the other lacks. Next, I'd give the planner the
 and model waiting as a bet.
 
 
-SLIDE 17: Recommendations for CI  [20 s]
+SLIDE 18: Recommendations for CI  [20 s]
 If you use AI agents in CI: let the agent produce the fix, but let a policy or a person decide
 whether to accept it. Check Java and platform requirements before accepting an update. And
 always scan agent fixes for cheating. It's cheap insurance.
 
 
-SLIDE 18: Limitations and Threats to Validity  [25 s]
+SLIDE 19: Limitations and Threats to Validity  [25 s]
 Some limitations: developer strategies are inferred from history, and the labels come from AI,
 though an independent labeller agreed closely. Builds ran on my laptop under emulation, so I
 re-checked the slow ones. And this is Java only, 84 cases, and one agent, so more work is

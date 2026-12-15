@@ -35,6 +35,7 @@
 
 \usepackage[T1]{fontenc}
 \usepackage{booktabs}
+\usepackage{array}
 \usepackage{listings}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning,fit}
@@ -214,6 +215,24 @@
   \end{itemize}
 \end{frame}
 
+\begin{frame}{How the Results Are Tested}
+  \small
+  \renewcommand{\arraystretch}{1.25}\begin{tabular}{>{\raggedright\arraybackslash}m{.18\textwidth}>{\raggedright\arraybackslash}m{.45\textwidth}>{\raggedright\arraybackslash}m{.26\textwidth}}
+    \toprule
+    Test & What it answers & Used in \\
+    \midrule
+    \hl{Cohen's $\kappa$} & Do two independent labellers agree, beyond chance? (1 = perfect, $>0.8$ = strong) & RQ1, RQ2 labels \\
+    \hl{McNemar} & On the \emph{same} cases, is one method right more often than another? & RQ2: planner vs.\ agent vs.\ baseline \\
+    \hl{Chi-square ($\chi^2$)} & Do two groups have a different mix of outcomes? & RQ1: adoption by failure type; RQ3: mistake types \\
+    \hl{Fisher's exact} & Same question, for small counts & RQ3 \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2ex}
+  \begin{exampleblock}{}
+    A result counts as \hl{significant} only if $p < .01$ (stricter than the usual .05).
+  \end{exampleblock}
+\end{frame}
+
 % =====================================================================
 \section{RQ1}
 
@@ -241,9 +260,10 @@
     \begin{column}{.44\textwidth}\small
       \begin{itemize}
         \item \hl{21 failure states} in 9 families; \hl{5 strategies}.
-        \item Saturation: the last 3 batches added \hl{nothing new}.
-        \item \hl{70\%} of developers did \emph{not} adopt the breaking version.
-        \item Blind second labeller: $\kappa=0.82$.
+        \item Last 3 batches added \hl{nothing new}.
+        \item \hl{70\%} did \emph{not} adopt the breaking version.
+        \item Adoption \hl{depends on the failure type} ($\chi^2=11.7$, $p=.008$): enforcer failures often adopted, test failures almost never.
+        \item Blind 2nd labeller: $\kappa=0.82$ (strategy), $0.79$ (failure state).
       \end{itemize}
     \end{column}
   \end{columns}
@@ -295,23 +315,23 @@
 
 \begin{frame}{RQ2 Findings: A Tie, Near ``Always Say No''}
   \centering
-  \begin{tabular}{lc}
+  \begin{tabular}{lcc}
     \toprule
-    Same 84 cases & Picks the developer's strategy \\
+    Same 84 cases & Picks developer's strategy & vs.\ baseline (McNemar) \\
     \midrule
-    Planner        & \textbf{50} (60\%) \\
-    Agent          & \textbf{48} (57\%) \\
-    Baseline: always keep the old version & 47 (56\%) \\
+    Planner        & \textbf{50} (60\%) & $p=.61$ \\
+    Agent          & \textbf{48} (57\%) & $p=1.0$ \\
+    Always keep (baseline) & 47 (56\%) & -- \\
     \bottomrule
   \end{tabular}
   \vspace{2ex}
   \begin{itemize}
-    \item No significant difference between planner and agent (McNemar test, $p=.87$).
-    \item But they are right on \hl{different cases}: they agree with each other only 37/84 times.
-    \item The agent is consistent: same strategy in all 3 runs for 17/20 cases.
+    \item Planner vs.\ agent: \hl{no significant difference} (McNemar, $p=.87$); neither beats the baseline.
+    \item They are right on \hl{different cases} (same choice in only 37/84).
+    \item The agent is consistent: same strategy in all 3 runs for 17/20 cases (labels: $\kappa=0.99$).
   \end{itemize}
   \begin{block}{The agent can fix}
-    \hl{124/124} agent runs build and pass their tests, \hl{0} cheats. About \$0.07 and 1 minute per run.
+    \hl{124/124} agent runs build and pass their tests, \hl{0} cheats; about \$0.07 and 1 min per run.
   \end{block}
 \end{frame}
 
@@ -343,7 +363,8 @@
       \begin{itemize}
         \item Planner: mostly \hl{too cautious} (said no; developer moved on).
         \item Agent: mostly \hl{too eager} (fixed it; developer said no).
-        \item The difference is significant ($\chi^2$, $p=.0001$).
+        \item The mix of mistakes differs \hl{significantly}: $\chi^2=18.7$, $p=.0001$; over-adoption alone: Fisher $p=.0006$.
+        \item Agent accuracy by failure type: \hl{no} significant difference ($\chi^2$, $p=.08$).
       \end{itemize}
     \end{column}
   \end{columns}
