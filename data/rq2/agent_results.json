@@ -1,0 +1,191 @@
+{
+ "n": 84,
+ "planner_match": {
+  "n": 50,
+  "pct": 59.5
+ },
+ "planner_direction_match": {
+  "n": 53,
+  "pct": 63.1
+ },
+ "agent_match": {
+  "n": 47,
+  "pct": 56.0
+ },
+ "agent_direction_match": {
+  "n": 53,
+  "pct": 63.1
+ },
+ "always_keep_baseline": {
+  "n": 47,
+  "pct": 56.0
+ },
+ "mcnemar_planner_vs_agent": {
+  "only_first": 21,
+  "only_second": 18,
+  "p": 0.7493
+ },
+ "mcnemar_agent_vs_baseline": {
+  "only_first": 22,
+  "only_second": 22,
+  "p": 1.0
+ },
+ "mcnemar_direction_planner_vs_agent": {
+  "only_first": 23,
+  "only_second": 23,
+  "p": 1.0
+ },
+ "choices": {
+  "developer": {
+   "keep-old-version": 47,
+   "adopt-with-build-changes": 13,
+   "adopt-with-code-changes": 12,
+   "wait-for-upstream-patch": 10,
+   "remove-dependency": 2
+  },
+  "planner": {
+   "keep-old-version": 66,
+   "adopt-with-build-changes": 18
+  },
+  "agent": {
+   "keep-old-version": 33,
+   "adopt-with-code-changes": 25,
+   "adopt-with-build-changes": 25,
+   "wait-for-upstream-patch": 1
+  }
+ },
+ "developer_x_agent": {
+  "keep-old-version": {
+   "adopt-with-code-changes": 14,
+   "keep-old-version": 25,
+   "adopt-with-build-changes": 8
+  },
+  "adopt-with-code-changes": {
+   "adopt-with-code-changes": 9,
+   "adopt-with-build-changes": 1,
+   "keep-old-version": 2
+  },
+  "wait-for-upstream-patch": {
+   "wait-for-upstream-patch": 1,
+   "keep-old-version": 4,
+   "adopt-with-build-changes": 3,
+   "adopt-with-code-changes": 2
+  },
+  "adopt-with-build-changes": {
+   "adopt-with-build-changes": 12,
+   "keep-old-version": 1
+  },
+  "remove-dependency": {
+   "adopt-with-build-changes": 1,
+   "keep-old-version": 1
+  }
+ },
+ "agreement_pattern": {
+  "both": 29,
+  "planner_only": 21,
+  "agent_only": 18,
+  "neither": 16
+ },
+ "planner_agent_same_choice": 36,
+ "by_family": {
+  "api-broken": {
+   "n": 26,
+   "planner": 14,
+   "agent": 10,
+   "keep": 14
+  },
+  "runtime-broken": {
+   "n": 24,
+   "planner": 15,
+   "agent": 10,
+   "keep": 15
+  },
+  "rule-violated": {
+   "n": 18,
+   "planner": 9,
+   "agent": 15,
+   "keep": 6
+  },
+  "toolchain-mismatch": {
+   "n": 9,
+   "planner": 8,
+   "agent": 9,
+   "keep": 8
+  },
+  "unresolvable": {
+   "n": 2,
+   "planner": 1,
+   "agent": 1,
+   "keep": 1
+  },
+  "warnings-fatal": {
+   "n": 2,
+   "planner": 2,
+   "agent": 1,
+   "keep": 2
+  },
+  "lock-stale": {
+   "n": 2,
+   "planner": 1,
+   "agent": 1,
+   "keep": 1
+  },
+  "build-tool-broken": {
+   "n": 1,
+   "planner": 0,
+   "agent": 0,
+   "keep": 0
+  }
+ },
+ "by_bump_category": {
+  "COMPILATION_FAILURE": {
+   "n": 36,
+   "planner": 22,
+   "agent": 19
+  },
+  "TEST_FAILURE": {
+   "n": 24,
+   "planner": 15,
+   "agent": 10
+  },
+  "ENFORCER_FAILURE": {
+   "n": 18,
+   "planner": 9,
+   "agent": 15
+  },
+  "DEPENDENCY_RESOLUTION_FAILURE": {
+   "n": 2,
+   "planner": 1,
+   "agent": 1
+  },
+  "WERROR_FAILURE": {
+   "n": 2,
+   "planner": 2,
+   "agent": 1
+  },
+  "DEPENDENCY_LOCK_FAILURE": {
+   "n": 2,
+   "planner": 1,
+   "agent": 1
+  }
+ },
+ "build": {
+  "pass_emulated": 64,
+  "not_pass_emulated": {
+   "fail": 9,
+   "timeout": 11
+  },
+  "native_recheck_pass": 20,
+  "pass_final": 84,
+  "silent_suspected": 0,
+  "match_and_pass": 47
+ },
+ "cost": {
+  "total_usd": 7.72,
+  "median_usd": 0.074,
+  "max_usd": 0.64,
+  "median_agent_s": 64.0,
+  "max_agent_s": 1040,
+  "median_turns": 6.0
+ }
+}
