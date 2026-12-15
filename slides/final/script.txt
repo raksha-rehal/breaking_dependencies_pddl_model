@@ -1,7 +1,7 @@
 CISC 834 final presentation: speaking script
 When a Dependency Update Breaks the Build (Raksha Rehal)
 
-About 1,200 words, roughly 8.5 minutes at a relaxed pace (about 130 words a minute).
+About 1,230 words, roughly 8.5 to 9 minutes at a relaxed pace (about 130 words a minute).
 The time in brackets is a rough target for each slide. Slide 20 (References) is not read aloud.
 
 
@@ -103,8 +103,8 @@ choice across repeated runs.
 
 SLIDE 14: RQ2 Findings: What Each One Chooses  [30 s]
 This chart shows each one's choices. Green is the developer, blue the planner, orange the agent.
-The planner says no in 66 cases, more than the developers' 47, so it's right whenever they say
-no, and wrong when they move on. The agent does the opposite: it adopts the update in 50 cases,
+The planner says no in 66 cases, more than the developers' 47, so it catches almost all of their
+no's, but misses most cases where they moved on. The agent does the opposite: it adopts the update in 50 cases,
 and is better on build-rule failures, matching 15 of 18. And developers sometimes wait for a
 later release, which neither of them does.
 
