@@ -199,3 +199,50 @@ python planning/run_planner.py $FD planning/domain.pddl $D/problems_rq1 $D/plann
 python analysis/rq2_planner.py $D $D/results.json
 bash agents/run_pilot.sh $D/agent_cases.csv <out_dir>       # on a machine with Docker
 ```
+
+## RQ2/RQ3: the agent vs. the planner (Dec 15)
+
+Claude Code (`claude-sonnet-5-5`, Claude Code 2.1.288) ran once on each of the 84 RQ1 cases with an identified developer recovery, on Docker Desktop on Apple Silicon (`agents/run_pilot.sh`). Data is in `data/rq2/agent_full/`: `results.csv` (one row per run), `native_recheck.csv`, and `strategy_labels.csv` (the agent's strategy, coded with the RQ1 codebook from its STRATEGY line and diff). The planner uses `--newer now`, the same version information the agent had.
+
+**Build level.** 64/84 rebuilds passed in the original (amd64, emulated) BUMP image. The other 20 timed out or were cut off under Rosetta emulation, and all 20 passed when rebuilt natively (`agents/native_recheck.sh`). Of those, 17 ran their full test suites (2 to 3,418 tests, 0 failures) and 3 have no surefire tests, the same as in the original BUMP project. So **84/84 agent fixes build**, with **0 suspected silent shortcuts**. Cost: $7.72 in total; median $0.07, 64 s and 6 turns per run.
+
+**Strategy level** (`analysis/rq2_agent.py` → `data/rq2/agent_results.json`, `agent_compare.csv`):
+
+| Same 84 cases | Matches developer | Same direction (keep vs. move) |
+|---|---|---|
+| Planner | 50 (59.5%) | 53 (63.1%) |
+| Agent | 47 (56.0%) | 53 (63.1%) |
+| Always keep | 47 (56.0%) | |
+
+- Planner vs. agent, McNemar: 21 cases only the planner gets right, 18 only the agent, p = .75. Agent vs. always-keep: p = 1.0.
+- They get different cases right: both 29, planner only 21, agent only 18, neither 16. They make the same choice in 36/84 cases.
+- The agent is better on enforcer failures (15/18 vs. 9/18). The planner is better on runtime and API breaks.
+
+**RQ3: how they miss** (`analysis/rq3_agent.py` → `data/rq2/rq3_agent.json`, `rq3_agent_cases.csv`):
+
+| Mismatch | Planner | Agent |
+|---|---|---|
+| Over-adoption (moved forward; the developer kept the old version) | 6 | **22** |
+| Under-adoption (kept the old version; the developer moved forward) | **25** | 8 |
+| Wrong route (both moved, by a different strategy) | 3 | 7 |
+
+- The mismatch type depends on the approach: χ² = 19.4, df = 2, p = .0001. Over-adoption vs. other mismatches, Fisher's exact test: p = .0006.
+- Where the developer kept the old version (47 cases), the planner also keeps in 41 and the agent in 25. Where the developer moved forward (37 cases), the planner moves in 12 and the agent in 29.
+- The agent's over-adoptions are small, working fixes: median 1 file changed, 13/22 with code changes. They are mostly API (11) and runtime (8) breaks.
+- 5/7 wrong routes are cases where the developer waited for a later release, while the agent made the breaking version work immediately.
+- When the agent keeps the old version, its stated reasons come from outside the build log:
+  - the new version needs Java 17 (9);
+  - it needs a newer Jenkins, Spring Boot or other host platform (8);
+  - a javax→jakarta migration (7);
+  - version alignment (5);
+  - the port is too big (3).
+
+  These are the facts the planner's model is missing (RQ3, planner: 24/34 mismatches are missing facts).
+- Agent strategy match by BUMP category: χ² = 7.7, df = 3, p = .053, not significant at α = .01.
+- **Limitations:** one run per case (repeats are pending); the agent's strategy was labelled by Claude, like the RQ1 labels; cases are clustered by project.
+
+```
+python analysis/rq2_agent.py data/rq2/agent_cases.csv data/rq2/planner_rq1_now.csv data/rq2/agent_full data/rq2/agent_results.json data/rq2/agent_compare.csv
+python analysis/rq3_agent.py data/rq2/agent_compare.csv data/rq2/agent_full/results.csv data/rq2/rq3_agent.json data/rq2/rq3_agent_cases.csv
+bash agents/native_recheck.sh <run_pilot out_dir>      # on the Docker machine
+```

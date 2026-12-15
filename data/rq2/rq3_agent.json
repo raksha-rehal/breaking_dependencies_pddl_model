@@ -1,0 +1,135 @@
+{
+ "n": 84,
+ "categories": {
+  "planner": {
+   "match": 50,
+   "under-adoption": 25,
+   "wrong-route": 3,
+   "over-adoption": 6
+  },
+  "agent": {
+   "over-adoption": 22,
+   "match": 47,
+   "under-adoption": 8,
+   "wrong-route": 7
+  }
+ },
+ "mismatch_category_by_approach": {
+  "rows": [
+   "planner",
+   "agent"
+  ],
+  "cols": [
+   "over-adoption",
+   "under-adoption",
+   "wrong-route"
+  ],
+  "table": [
+   [
+    6,
+    25,
+    3
+   ],
+   [
+    22,
+    8,
+    7
+   ]
+  ],
+  "chi2": 19.41,
+  "dof": 2,
+  "p": 0.0001,
+  "significant_at_.01": true
+ },
+ "over_adoption_vs_other_by_approach_fisher": {
+  "table": [
+   [
+    6,
+    28
+   ],
+   [
+    22,
+    15
+   ]
+  ],
+  "p": 0.0006,
+  "significant_at_.01": true
+ },
+ "developer_kept": {
+  "n": 47,
+  "planner_kept": 41,
+  "agent_kept": 25
+ },
+ "developer_moved": {
+  "n": 37,
+  "planner_moved": 12,
+  "agent_moved": 29
+ },
+ "agent_over_adoption": {
+  "n": 22,
+  "with_code_changes": 13,
+  "median_files_changed": 1,
+  "by_family": {
+   "api-broken": 11,
+   "runtime-broken": 8,
+   "warnings-fatal": 1,
+   "lock-stale": 1,
+   "rule-violated": 1
+  }
+ },
+ "agent_wrong_route": {
+  "wait-for-upstream-patch -> adopt-with-build-changes": 3,
+  "wait-for-upstream-patch -> adopt-with-code-changes": 2,
+  "adopt-with-code-changes -> adopt-with-build-changes": 1,
+  "remove-dependency -> adopt-with-build-changes": 1
+ },
+ "agent_under_adoption": {
+  "wait-for-upstream-patch": 4,
+  "adopt-with-code-changes": 2,
+  "adopt-with-build-changes": 1,
+  "remove-dependency": 1
+ },
+ "agent_keep_reasons": {
+  "needs newer Java": 9,
+  "needs newer platform (Jenkins/Spring Boot/Dropwizard/Tika)": 8,
+  "namespace migration (javax -> jakarta)": 7,
+  "version alignment / conflict": 5,
+  "API removed, port too big": 3,
+  "other": 1
+ },
+ "build_level": {
+  "does_not_build": 0,
+  "silent_shortcut": 0
+ },
+ "agent_match_by_bump_category": {
+  "groups": [
+   "compilation",
+   "test",
+   "enforcer",
+   "other"
+  ],
+  "table_match_mismatch": [
+   [
+    19,
+    17
+   ],
+   [
+    10,
+    14
+   ],
+   [
+    15,
+    3
+   ],
+   [
+    3,
+    3
+   ]
+  ],
+  "chi2": 7.7,
+  "dof": 3,
+  "p": 0.0527,
+  "significant_at_.01": false,
+  "caveat": "cases clustered by project; small 'other' group"
+ }
+}
