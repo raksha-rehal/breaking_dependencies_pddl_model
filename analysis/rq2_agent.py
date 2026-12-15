@@ -106,23 +106,42 @@ med = lambda xs: xs[len(xs) // 2] if len(xs) % 2 else (xs[len(xs) // 2 - 1] + xs
 out["cost"] = {"total_usd": round(sum(costs), 2), "median_usd": round(med(costs), 3), "max_usd": round(costs[-1], 2),
                "median_agent_s": med(secs), "max_agent_s": secs[-1],
                "median_turns": med(sorted(r["turns"] for r in rows))}
-# repeats: does the agent pick the same strategy again?
+# repeats: does the agent pick the same strategy again? (20 cases x 3 runs)
 rep = [r for r in rows if r["repeat_strategies"]]
 if rep:
-    same = [all(s == r["agent"] for s in r["repeat_strategies"].split(";")) for r in rep]
-    same_dir = [all(direction(s) == direction(r["agent"]) for s in r["repeat_strategies"].split(";")) for r in rep]
-    out["repeats"] = {"cases": len(rep), "runs": sum(1 + len(r["repeat_strategies"].split(";")) for r in rep),
-                      "same_strategy_all_runs": sum(same), "same_direction_all_runs": sum(same_dir)}
+    strat = {r["case"]: [r["agent"]] + r["repeat_strategies"].split(";") for r in rep}
+    same = {c: len(set(v)) == 1 for c, v in strat.items()}
+    same_dir = {c: len({direction(x) for x in v}) == 1 for c, v in strat.items()}
+    dev = {r["case"]: r["developer"] for r in rep}
+    match_counts = Counter(sum(x == dev[c] for x in v) for c, v in strat.items())
+    out["repeats"] = {"cases": len(rep), "runs": sum(len(v) for v in strat.values()),
+                      "same_strategy_all_runs": sum(same.values()), "same_direction_all_runs": sum(same_dir.values()),
+                      "runs_matching_developer_per_case": {str(k): match_counts.get(k, 0) for k in range(4)},
+                      "run1_match_rate_on_these_cases": round(sum(strat[c][0] == dev[c] for c in strat) / len(strat), 3),
+                      "all_runs_match_rate": round(sum(x == dev[c] for c, v in strat.items() for x in v) / sum(len(v) for v in strat.values()), 3),
+                      "changed_cases": {c[:10]: strat[c] for c in strat if not same[c]}}
+# build level over all runs (repeats included): emulated rebuild, native re-check for the rest
+allb = Counter()
+for c, runs_ in res.items():
+    for k, r in runs_.items():
+        nat = native.get((c, k), {})
+        allb["runs"] += 1
+        allb["pass_emulated"] += r["rebuild"] == "pass"
+        allb["pass_final"] += r["rebuild"] == "pass" or nat.get("native_rebuild") == "pass"
+        allb["silent_suspected"] += r["silent_suspected"] not in ("0", "")
+        allb["cost_usd"] += float(r["cost_usd"])
+allb["cost_usd"] = round(allb["cost_usd"], 2)
+out["build_all_runs"] = dict(allb)
 # labelling reliability: blind second labeller (strategy_labels_coder2.csv), kappa vs. the first labeller's
 # codes *before* adjudication (first_code column records the pre-adjudication code where it changed)
 import os
 c2p = f"{adir}/strategy_labels_coder2.csv"
 if os.path.exists(c2p):
     from sklearn.metrics import cohen_kappa_score
-    c2 = {r["case"]: r["agent_strategy"] for r in csv.DictReader(open(c2p)) if r["run"] == "1"}
-    first = {r["case"]: (r.get("first_code") or r["agent_strategy"]) for r in csv.DictReader(open(f"{adir}/strategy_labels.csv")) if r["run"] == "1"}
+    c2 = {(r["case"], r["run"]): r["agent_strategy"] for r in csv.DictReader(open(c2p))}
+    first = {(r["case"], r["run"]): (r.get("first_code") or r["agent_strategy"]) for r in csv.DictReader(open(f"{adir}/strategy_labels.csv"))}
     ks = sorted(c2); x = [first[k] for k in ks]; y = [c2[k] for k in ks]
-    out["labelling_agreement"] = {"n": len(ks), "raw_agreement": sum(a == b for a, b in zip(x, y)),
+    out["labelling_agreement"] = {"n_runs": len(ks), "raw_agreement": sum(a == b for a, b in zip(x, y)),
                                   "kappa_blind": round(cohen_kappa_score(x, y), 3),
                                   "kappa_direction_blind": round(cohen_kappa_score([direction(a) for a in x], [direction(b) for b in y]), 3),
                                   "note": "first labeller Claude Opus; blind second labeller Claude Sonnet on analysis/agent_label_pack.py evidence; disagreements adjudicated"}

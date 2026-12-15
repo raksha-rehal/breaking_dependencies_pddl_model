@@ -188,11 +188,49 @@
   "max_agent_s": 1040,
   "median_turns": 6.0
  },
+ "repeats": {
+  "cases": 20,
+  "runs": 60,
+  "same_strategy_all_runs": 17,
+  "same_direction_all_runs": 18,
+  "runs_matching_developer_per_case": {
+   "0": 8,
+   "1": 1,
+   "2": 2,
+   "3": 9
+  },
+  "run1_match_rate_on_these_cases": 0.55,
+  "all_runs_match_rate": 0.533,
+  "changed_cases": {
+   "ac14d8362d": [
+    "wait-for-upstream-patch",
+    "adopt-with-build-changes",
+    "adopt-with-build-changes"
+   ],
+   "9c0f1348f8": [
+    "keep-old-version",
+    "keep-old-version",
+    "adopt-with-code-changes"
+   ],
+   "ef3f7be3e2": [
+    "adopt-with-code-changes",
+    "keep-old-version",
+    "keep-old-version"
+   ]
+  }
+ },
+ "build_all_runs": {
+  "runs": 124,
+  "pass_emulated": 98,
+  "pass_final": 124,
+  "silent_suspected": 0,
+  "cost_usd": 10.73
+ },
  "labelling_agreement": {
-  "n": 84,
-  "raw_agreement": 83,
-  "kappa_blind": 0.982,
-  "kappa_direction_blind": 0.975,
+  "n_runs": 124,
+  "raw_agreement": 123,
+  "kappa_blind": 0.988,
+  "kappa_direction_blind": 0.982,
   "note": "first labeller Claude Opus; blind second labeller Claude Sonnet on analysis/agent_label_pack.py evidence; disagreements adjudicated"
  }
 }

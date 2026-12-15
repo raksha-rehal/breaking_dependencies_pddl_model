@@ -240,7 +240,8 @@ Claude Code (`claude-sonnet-5-5`, Claude Code 2.1.288) ran once on each of the 8
   These are the facts the planner's model is missing (RQ3, planner: 24/34 mismatches are missing facts).
 - Agent strategy match by BUMP category: p = .08, not significant at α = .01.
 - **Labelling reliability:** a blind second labeller (Claude Sonnet, evidence pack from `analysis/agent_label_pack.py`, output `strategy_labels_coder2.csv`) agreed on 83/84 runs (κ = 0.98). The one disagreement (d9a0df: only a test-fixture pom changed, set back to the old version) was adjudicated to keep-old-version.
-- **Limitations:** one run per case (repeats are pending); both labellers are LLMs, as in RQ1; cases are clustered by project.
+- **Repeats** (20 cases × 3 runs, seed-838 subset): the same strategy in all 3 runs for 17/20 cases, and the same keep/move direction for 18/20. The 3 that changed: ac14d8 (wait, then adopt-build ×2), 9c0f13 (keep ×2, then adopt-code), ef3f7b (adopt-code, then keep ×2). Per case, the developer's strategy was matched in 3/3 runs for 9 cases and 0/3 for 8; the match rate is 55% for run 1 and 53% over all 60 runs. Build level over all 124 runs: 98 pass emulated, and the other 26 pass when rebuilt natively (124/124), with 0 silent shortcuts; total cost $10.73. The blind second labeller also coded the 40 repeat runs: 124 runs, 123 agree, κ = 0.99.
+- **Limitations:** repeats on 20 cases only; both labellers are LLMs, as in RQ1; cases are clustered by project.
 
 ```
 python analysis/rq2_agent.py data/rq2/agent_cases.csv data/rq2/planner_rq1_now.csv data/rq2/agent_full data/rq2/agent_results.json data/rq2/agent_compare.csv

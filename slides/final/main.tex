@@ -193,7 +193,7 @@
     \item Budget: 30 min, 60 turns; network to Maven Central allowed.
     \item Runs in a copy of the \hl{BUMP failing project}; the result is \hl{rebuilt in a fresh container}.
     \item \hl{Silent-failure check}: deleted or disabled tests, \texttt{-DskipTests}, weakened enforcer rules.
-    \item Its strategy is coded with the RQ1 codebook (blind 2nd labeller: \hl{$\kappa=0.98$}).
+    \item Its strategy is coded with the RQ1 codebook (blind 2nd labeller: \hl{$\kappa=0.99$}, 124 runs).
   \end{itemize}
   \begin{exampleblock}{Fairness}
     Same 84 cases (all RQ1 cases with an identified developer recovery). The planner sees the same
@@ -216,10 +216,11 @@
   \begin{itemize}
     \item Planner vs.\ agent: McNemar $p=.87$; neither beats ``always keep''.
     \item They are right on \hl{different cases}: both 30, only planner 20, only agent 18, neither 16.
+    \item Agent is \hl{consistent}: same strategy in all 3 runs for 17/20 repeated cases.
   \end{itemize}
   \begin{block}{Build level}
-    \hl{84/84} agent fixes build and pass their tests, \hl{0} silent shortcuts.
-    Cost: \$7.72 in total; median \$0.07, 64\,s, 6 turns per case.
+    \hl{124/124} agent runs build and pass their tests, \hl{0} silent shortcuts.
+    Cost: \$10.73 for 124 runs; median \$0.07, 64\,s, 6 turns per run.
   \end{block}
 \end{frame}
 
@@ -281,7 +282,7 @@
   \begin{itemize}
     \item Breaking updates have a \hl{small, closed} set of states and recoveries (RQ1)
       \goal a planning model is feasible.
-    \item \hl{Passing the build is the easy part}: the agent did it 84/84 times, without cheating.
+    \item \hl{Passing the build is the easy part}: the agent did it in 124/124 runs, without cheating.
     \item \hl{Choosing the strategy is the hard part}: planner and agent both $\approx$ ``always keep''.
     \item They fail in \hl{opposite, predictable} ways: planner under-adopts, agent over-adopts.
   \end{itemize}
@@ -298,8 +299,8 @@
   \begin{block}{Limitations}
     \begin{itemize}\small
       \item Developer strategies are \hl{inferred} from history; labels by LLMs (blind 2nd labeller).
-      \item 84 cases, clustered by project; one agent; one run per case (repeats on 20 cases running).
-      \item Rebuilds under emulation on a laptop; 20 timeouts were rechecked natively (all pass).
+      \item 84 cases, clustered by project; one agent; repeats (3 runs) on 20 cases only.
+      \item Rebuilds under emulation on a laptop; 26 timeouts/failures rechecked natively (all pass).
     \end{itemize}
   \end{block}
   \begin{block}{Future work}
