@@ -41,7 +41,7 @@ a48e9cf77fbae6f1af8e2c7ad31ab3f857d4fd23,apache/causeway,ENFORCER_FAILURE,rule-v
 1d0c5406203e778b5e67534cdf72f4370fd6d301,jenkinsci/github-oauth-plugin,ENFORCER_FAILURE,rule-violated,keep-old-version,adopt-with-build-changes,keep-old-version,0,1,1,0,1,timeout,pre-passes,pass,pass,0,0.049217800000000006,121,4,
 f714a41f0ffe9720939d4980da5119d1f45bd770,knowm/XChange,COMPILATION_FAILURE,api-broken,keep-old-version,keep-old-version,adopt-with-code-changes,1,0,1,1,0,timeout,pre-timeout,pass,pass,0,0.1250734,325,7,
 11be71ab8713fe987785e9e25e4f3e410e709ab9,camunda-community-hub/camunda-platform-7-mockito,COMPILATION_FAILURE,toolchain-mismatch,keep-old-version,keep-old-version,keep-old-version,1,1,1,1,1,pass,,,pass,0,0.0661076,60,5,
-d9a0df6feee60bb6d7d301f251cab386168eecd1,takari/polyglot-maven,TEST_FAILURE,runtime-broken,keep-old-version,keep-old-version,adopt-with-code-changes,1,0,1,1,0,pass,,,pass,0,0.1559422,120,11,
+d9a0df6feee60bb6d7d301f251cab386168eecd1,takari/polyglot-maven,TEST_FAILURE,runtime-broken,keep-old-version,keep-old-version,keep-old-version,1,1,1,1,1,pass,,,pass,0,0.1559422,120,11,
 874ed893a4e46ea5182be2be054715967e58f08f,pkiraly/qa-catalogue,COMPILATION_FAILURE,api-broken,adopt-with-build-changes,keep-old-version,keep-old-version,0,0,0,0,0,pass,,,pass,0,0.043652800000000005,22,3,
 b2b18584e757c44b1468383252d6a9761f8097de,kokuwaio/micronaut-openapi-codegen,COMPILATION_FAILURE,toolchain-mismatch,keep-old-version,keep-old-version,keep-old-version,1,1,1,1,1,pass,,,pass,0,0.051535199999999996,20,4,
 433fbc0ee1192ca4aa69f337fd3b530ec94906e9,Samsung/LPVS,COMPILATION_FAILURE,toolchain-mismatch,keep-old-version,keep-old-version,keep-old-version,1,1,1,1,1,pass,,,pass,0,0.053030600000000004,21,3,

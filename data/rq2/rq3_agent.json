@@ -8,8 +8,8 @@
    "over-adoption": 6
   },
   "agent": {
-   "over-adoption": 22,
-   "match": 47,
+   "over-adoption": 21,
+   "match": 48,
    "under-adoption": 8,
    "wrong-route": 7
   }
@@ -31,12 +31,12 @@
     3
    ],
    [
-    22,
+    21,
     8,
     7
    ]
   ],
-  "chi2": 19.41,
+  "chi2": 18.65,
   "dof": 2,
   "p": 0.0001,
   "significant_at_.01": true
@@ -48,7 +48,7 @@
     28
    ],
    [
-    22,
+    21,
     15
    ]
   ],
@@ -58,7 +58,7 @@
  "developer_kept": {
   "n": 47,
   "planner_kept": 41,
-  "agent_kept": 25
+  "agent_kept": 26
  },
  "developer_moved": {
   "n": 37,
@@ -66,12 +66,12 @@
   "agent_moved": 29
  },
  "agent_over_adoption": {
-  "n": 22,
+  "n": 21,
   "with_code_changes": 13,
   "median_files_changed": 1,
   "by_family": {
    "api-broken": 11,
-   "runtime-broken": 8,
+   "runtime-broken": 7,
    "warnings-fatal": 1,
    "lock-stale": 1,
    "rule-violated": 1
@@ -95,7 +95,7 @@
   "namespace migration (javax -> jakarta)": 7,
   "version alignment / conflict": 5,
   "API removed, port too big": 3,
-  "other": 1
+  "other": 2
  },
  "build_level": {
   "does_not_build": 0,
@@ -114,8 +114,8 @@
     17
    ],
    [
-    10,
-    14
+    11,
+    13
    ],
    [
     15,
@@ -126,9 +126,9 @@
     3
    ]
   ],
-  "chi2": 7.7,
+  "chi2": 6.7,
   "dof": 3,
-  "p": 0.0527,
+  "p": 0.0821,
   "significant_at_.01": false,
   "caveat": "cases clustered by project; small 'other' group"
  }

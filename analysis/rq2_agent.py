@@ -113,6 +113,19 @@ if rep:
     same_dir = [all(direction(s) == direction(r["agent"]) for s in r["repeat_strategies"].split(";")) for r in rep]
     out["repeats"] = {"cases": len(rep), "runs": sum(1 + len(r["repeat_strategies"].split(";")) for r in rep),
                       "same_strategy_all_runs": sum(same), "same_direction_all_runs": sum(same_dir)}
+# labelling reliability: blind second labeller (strategy_labels_coder2.csv), kappa vs. the first labeller's
+# codes *before* adjudication (first_code column records the pre-adjudication code where it changed)
+import os
+c2p = f"{adir}/strategy_labels_coder2.csv"
+if os.path.exists(c2p):
+    from sklearn.metrics import cohen_kappa_score
+    c2 = {r["case"]: r["agent_strategy"] for r in csv.DictReader(open(c2p)) if r["run"] == "1"}
+    first = {r["case"]: (r.get("first_code") or r["agent_strategy"]) for r in csv.DictReader(open(f"{adir}/strategy_labels.csv")) if r["run"] == "1"}
+    ks = sorted(c2); x = [first[k] for k in ks]; y = [c2[k] for k in ks]
+    out["labelling_agreement"] = {"n": len(ks), "raw_agreement": sum(a == b for a, b in zip(x, y)),
+                                  "kappa_blind": round(cohen_kappa_score(x, y), 3),
+                                  "kappa_direction_blind": round(cohen_kappa_score([direction(a) for a in x], [direction(b) for b in y]), 3),
+                                  "note": "first labeller Claude Opus; blind second labeller Claude Sonnet on analysis/agent_label_pack.py evidence; disagreements adjudicated"}
 json.dump(out, open(out_json, "w"), indent=1)
 with open(out_cmp, "w", newline="") as f:
     w = csv.DictWriter(f, fieldnames=list(rows[0])); w.writeheader(); w.writerows(rows)

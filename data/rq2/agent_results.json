@@ -9,29 +9,29 @@
   "pct": 63.1
  },
  "agent_match": {
-  "n": 47,
-  "pct": 56.0
+  "n": 48,
+  "pct": 57.1
  },
  "agent_direction_match": {
-  "n": 53,
-  "pct": 63.1
+  "n": 54,
+  "pct": 64.3
  },
  "always_keep_baseline": {
   "n": 47,
   "pct": 56.0
  },
  "mcnemar_planner_vs_agent": {
-  "only_first": 21,
+  "only_first": 20,
   "only_second": 18,
-  "p": 0.7493
+  "p": 0.8714
  },
  "mcnemar_agent_vs_baseline": {
   "only_first": 22,
-  "only_second": 22,
+  "only_second": 21,
   "p": 1.0
  },
  "mcnemar_direction_planner_vs_agent": {
-  "only_first": 23,
+  "only_first": 22,
   "only_second": 23,
   "p": 1.0
  },
@@ -48,16 +48,16 @@
    "adopt-with-build-changes": 18
   },
   "agent": {
-   "keep-old-version": 33,
-   "adopt-with-code-changes": 25,
+   "keep-old-version": 34,
    "adopt-with-build-changes": 25,
+   "adopt-with-code-changes": 24,
    "wait-for-upstream-patch": 1
   }
  },
  "developer_x_agent": {
   "keep-old-version": {
-   "adopt-with-code-changes": 14,
-   "keep-old-version": 25,
+   "adopt-with-code-changes": 13,
+   "keep-old-version": 26,
    "adopt-with-build-changes": 8
   },
   "adopt-with-code-changes": {
@@ -81,12 +81,12 @@
   }
  },
  "agreement_pattern": {
-  "both": 29,
-  "planner_only": 21,
+  "both": 30,
+  "planner_only": 20,
   "agent_only": 18,
   "neither": 16
  },
- "planner_agent_same_choice": 36,
+ "planner_agent_same_choice": 37,
  "by_family": {
   "api-broken": {
    "n": 26,
@@ -97,7 +97,7 @@
   "runtime-broken": {
    "n": 24,
    "planner": 15,
-   "agent": 10,
+   "agent": 11,
    "keep": 15
   },
   "rule-violated": {
@@ -146,7 +146,7 @@
   "TEST_FAILURE": {
    "n": 24,
    "planner": 15,
-   "agent": 10
+   "agent": 11
   },
   "ENFORCER_FAILURE": {
    "n": 18,
@@ -178,7 +178,7 @@
   "native_recheck_pass": 20,
   "pass_final": 84,
   "silent_suspected": 0,
-  "match_and_pass": 47
+  "match_and_pass": 48
  },
  "cost": {
   "total_usd": 7.72,
@@ -187,5 +187,12 @@
   "median_agent_s": 64.0,
   "max_agent_s": 1040,
   "median_turns": 6.0
+ },
+ "labelling_agreement": {
+  "n": 84,
+  "raw_agreement": 83,
+  "kappa_blind": 0.982,
+  "kappa_direction_blind": 0.975,
+  "note": "first labeller Claude Opus; blind second labeller Claude Sonnet on analysis/agent_label_pack.py evidence; disagreements adjudicated"
  }
 }
