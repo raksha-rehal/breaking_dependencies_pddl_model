@@ -1,7 +1,7 @@
 CISC 834 final presentation: speaking script
 When a Dependency Update Breaks the Build (Raksha Rehal)
 
-About 1,050 words, roughly 8 minutes at a relaxed pace (about 130 words a minute).
+About 1,000 words, roughly 7.5 to 8 minutes at a relaxed pace (about 130 words a minute).
 The time in brackets is a rough target for each slide. Slide 19 (References) is not read aloud.
 
 
