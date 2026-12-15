@@ -1,0 +1,328 @@
+% CISC 834 final presentation (Dec 16, 2026). Compile with pdflatex (Overleaf: default settings).
+% Figures: python analysis/slide_figures.py data/rq1/results.json data/rq2/agent_results.json data/rq2/rq3_agent.json slides/final/figures
+\documentclass[11pt,aspectratio=169]{beamer}
+
+% ---- look: navigation bar on top, blue title bar, shaded blocks, plain blue footer ----
+\usetheme{Frankfurt}
+\usefonttheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{itemize items}[ball]
+\setbeamertemplate{blocks}[rounded][shadow=true]
+\definecolor{qblue}{RGB}{38,38,134}
+\definecolor{qlink}{RGB}{20,60,220}
+\definecolor{qgreen}{RGB}{0,110,40}
+\setbeamercolor{structure}{fg=qblue}
+\setbeamercolor{section in head/foot}{bg=black,fg=white}
+\setbeamercolor{frametitle}{bg=qblue,fg=white}
+\setbeamercolor{block title}{bg=qblue,fg=white}
+\setbeamercolor{block body}{bg=qblue!8}
+\setbeamercolor{block title example}{bg=qgreen,fg=white}
+\setbeamercolor{block body example}{bg=qgreen!8}
+\setbeamercolor{block title alerted}{bg=red!65!black,fg=white}
+\setbeamercolor{block body alerted}{bg=red!6}
+\setbeamercolor{alerted text}{fg=qlink}
+\setbeamercolor{title}{bg=qblue,fg=white}
+\setbeamertemplate{headline}{%
+  \begin{beamercolorbox}[ht=3.2ex,dp=1.2ex]{section in head/foot}
+    \insertnavigation{\paperwidth}
+  \end{beamercolorbox}}
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox to \paperwidth{\usebeamerfont{footline}\usebeamercolor[fg]{structure}\bfseries\scriptsize
+  \hspace*{2ex}\makebox[.3\paperwidth][l]{\insertshortauthor}\hfill
+  \makebox[.16\paperwidth][c]{CISC 834}\hfill
+  \makebox[.3\paperwidth][c]{\insertshorttitle}\hfill
+  \makebox[.1\paperwidth][r]{\insertframenumber/\inserttotalframenumber}\hspace*{2ex}}\vspace{1.6ex}}
+
+\usepackage[T1]{fontenc}
+\usepackage{booktabs}
+\usepackage{listings}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit}
+\lstdefinelanguage{PDDL}{morekeywords={define,domain,action,parameters,precondition,effect,and,or,not,increase},
+  sensitive=false, morecomment=[l];}
+\lstset{language=PDDL,basicstyle=\ttfamily\scriptsize,keywordstyle=\color{qblue}\bfseries,
+  commentstyle=\color{gray},columns=fullflexible,keepspaces=true}
+\newcommand{\hl}[1]{\alert{#1}}
+\newcommand{\goal}{$\rightarrow$\ }
+
+\title[Breaking updates: planner vs.\ agent]{When a Dependency Update Breaks the Build}
+\subtitle{Recovery as classical planning, compared with an LLM coding agent}
+\author[Raksha Rehal]{Raksha Rehal}
+\institute{School of Computing, Queen's University\\[0.3ex] CISC 834: Release Engineering / LLMOps}
+\date{December 16, 2026}
+
+\begin{document}
+
+{\setbeamertemplate{headline}{}
+\begin{frame}
+  \titlepage
+\end{frame}}
+
+\begin{frame}{Agenda}
+  \tableofcontents
+\end{frame}
+
+% =====================================================================
+\section{Introduction}
+
+\begin{frame}{The Problem}
+  \begin{itemize}
+    \item Bots (Dependabot, Renovate) open pull requests that \hl{update dependencies}.
+    \item Some updates \hl{break the build} in CI: code no longer compiles, tests fail, build rules fail.
+    \item What do developers then do? A small set of \hl{recovery strategies}:
+      \begin{itemize}
+        \item keep the old version, wait for a later release, remove the dependency,
+        \item adopt the update with build changes, or with code changes.
+      \end{itemize}
+    \item LLM repair tools only try one thing: \hl{make the new version work}.
+  \end{itemize}
+  \vspace{1ex}
+  \begin{block}{Idea}
+    Treat recovery as a \hl{planning problem}: the failing build is the initial state, a passing build
+    is the goal, and the recovery strategies are actions.
+  \end{block}
+\end{frame}
+
+\begin{frame}{Research Questions}
+  \begin{block}{RQ1: States and actions}
+    What failure states and recovery actions describe breaking dependency updates?
+  \end{block}
+  \begin{block}{RQ2: Planner vs.\ agent vs.\ developer}
+    How often does a classical planner choose the developer's recovery strategy, and how does it
+    compare to an LLM coding agent (Claude Code)?
+  \end{block}
+  \begin{block}{RQ3: Failures}
+    When the plan or the agent misses, \hl{how} does it miss, and why?
+  \end{block}
+  \vspace{1ex}
+  \goal Data: \hl{BUMP} (Reyes et al., SANER 2024): 571 reproducible breaking updates, 153 Java
+  projects, a Docker image before and after each update.
+\end{frame}
+
+% =====================================================================
+\section{Approach}
+
+\begin{frame}{Pipeline}
+  \centering
+  \begin{tikzpicture}[node distance=5mm and 7mm, font=\scriptsize,
+      box/.style={draw=qblue, fill=qblue!8, rounded corners, align=center, minimum width=25mm, minimum height=9mm},
+      arr/.style={-{Latex}, qblue, thick}]
+    \node[box] (bump) {BUMP case\\(breaking update)};
+    \node[box, right=of bump] (mine) {Mine project history\\(3 months)};
+    \node[box, right=of mine] (dev) {Developer's\\strategy};
+    \node[box, below=of bump] (facts) {Facts: build log,\\Maven Central, code};
+    \node[box, right=of facts] (pddl) {PDDL problem\\+ Fast Downward};
+    \node[box, right=of pddl] (plan) {Planner's\\strategy};
+    \node[box, below=of facts] (docker) {Docker: failing\\project};
+    \node[box, right=of docker] (cc) {Claude Code\\(one prompt)};
+    \node[box, right=of cc] (ag) {Agent's strategy\\+ rebuild};
+    \draw[arr] (bump) -- (mine); \draw[arr] (mine) -- (dev);
+    \draw[arr] (bump) -- (facts); \draw[arr] (facts) -- (pddl); \draw[arr] (pddl) -- (plan);
+    \draw[arr] (facts) -- (docker); \draw[arr] (docker) -- (cc); \draw[arr] (cc) -- (ag);
+    \node[draw=qgreen, thick, rounded corners, fit=(dev)(plan)(ag), inner sep=2mm,
+          label={[qgreen,font=\scriptsize\bfseries]right:compare}] {};
+  \end{tikzpicture}
+  \vspace{2ex}
+  \begin{itemize}\small
+    \item All three strategies are coded with the \hl{same codebook} (RQ1).
+    \item Comparison is \hl{strategy level} (what was decided) and \hl{build level} (does the fix pass).
+  \end{itemize}
+\end{frame}
+
+% =====================================================================
+\section{RQ1}
+
+\begin{frame}{RQ1: A Small, Closed Set of States and Actions}
+  \begin{columns}[T]
+    \begin{column}{.56\textwidth}
+      \includegraphics[width=\textwidth]{figures/rq1_recoveries.pdf}\\[-1ex]
+      {\scriptsize Developer recoveries, 120 cases / 86 projects, 3-month window}
+    \end{column}
+    \begin{column}{.44\textwidth}\small
+      \begin{itemize}
+        \item \hl{21 failure states} in 9 families (runtime 31\%, API 29\%, enforcer 20\%, toolchain 11\%).
+        \item \hl{5 recovery strategies}; saturation: the last 3 batches of 10 added nothing new.
+        \item \hl{70\%} of identified recoveries did \emph{not} adopt the breaking version.
+        \item Adoption depends on BUMP category ($\chi^2$, $p=.008$).
+        \item Blind 2nd labeller: $\kappa=0.82$ (recovery), $0.79$ (state).
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{RQ2}
+
+\begin{frame}[fragile]{The PDDL Model: A Two-Stage Decision}
+  \begin{columns}[T]
+    \begin{column}{.55\textwidth}
+\begin{lstlisting}
+(:action keep-old-version
+ :precondition (and (uses ?p ?d) (broken ?p)
+                    (not (accepted ?p ?d)))
+ :effect (and (not (broken ?p)) (build-passing ?p)
+   (increase (total-cost) (cost-keep ?d))))
+
+(:action wait-for-upstream-patch
+ :precondition (and (accepted ?p ?d) (broken ?p)
+                    (newer-version-available ?d))
+ ...)
+
+(:action remove-dependency
+ :precondition (and (accepted ?p ?d) (broken ?p)
+         (not (used-directly-in-code ?p ?d)))
+ ...)
+\end{lstlisting}
+    \end{column}
+    \begin{column}{.45\textwidth}\small
+      \begin{itemize}
+        \item Stage 1: \hl{keep} or \hl{accept}; stage 2: wait / remove / adopt.
+        \item One problem file per case; facts from the \hl{build log}, \hl{Maven Central}
+          (newer release on the day of the break?) and the \hl{code} (is the library imported?).
+        \item \hl{Action costs} $= -100\ln p$, learned \hl{leave-one-project-out} per failure family.
+        \item Planner: Fast Downward, A$^*$, optimal.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{The Agent: Same Task, Same Information}
+  \begin{itemize}
+    \item \hl{Claude Code} (Sonnet 5.5), one fixed prompt: ``recover from this breaking update the way you
+      would in a real project, so that \texttt{mvn clean test} passes''.
+    \item Budget: 30 min, 60 turns; network to Maven Central allowed.
+    \item Runs in a copy of the \hl{BUMP failing project}; the result is \hl{rebuilt in a fresh container}.
+    \item \hl{Silent-failure check}: deleted or disabled tests, \texttt{-DskipTests}, weakened enforcer rules.
+    \item Its strategy is coded with the RQ1 codebook (blind 2nd labeller: \hl{$\kappa=0.98$}).
+  \end{itemize}
+  \begin{exampleblock}{Fairness}
+    Same 84 cases (all RQ1 cases with an identified developer recovery). The planner sees the same
+    versions on Maven Central as the agent.
+  \end{exampleblock}
+\end{frame}
+
+\begin{frame}{RQ2: Who Picks the Developer's Strategy?}
+  \centering
+  \begin{tabular}{lcc}
+    \toprule
+    Same 84 cases & Matches developer & Keep vs.\ move matches \\
+    \midrule
+    Planner        & \textbf{50} (59.5\%) & 53 (63\%) \\
+    Agent          & \textbf{48} (57.1\%) & 54 (64\%) \\
+    Always keep    & 47 (56.0\%) & -- \\
+    \bottomrule
+  \end{tabular}
+  \vspace{2ex}
+  \begin{itemize}
+    \item Planner vs.\ agent: McNemar $p=.87$; neither beats ``always keep''.
+    \item They are right on \hl{different cases}: both 30, only planner 20, only agent 18, neither 16.
+  \end{itemize}
+  \begin{block}{Build level}
+    \hl{84/84} agent fixes build and pass their tests, \hl{0} silent shortcuts.
+    Cost: \$7.72 in total; median \$0.07, 64\,s, 6 turns per case.
+  \end{block}
+\end{frame}
+
+\begin{frame}{RQ2: What Each One Chooses}
+  \begin{columns}[c]
+    \begin{column}{.62\textwidth}
+      \includegraphics[width=\textwidth]{figures/rq2_choices.pdf}
+    \end{column}
+    \begin{column}{.38\textwidth}\small
+      \begin{itemize}
+        \item The planner \hl{keeps} the old version in 66/84 cases.
+        \item The agent \hl{fixes forward} in 50/84, half of them with code changes.
+        \item Developers \hl{waited} for a later release in 10 cases; the planner never, the agent once.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =====================================================================
+\section{RQ3}
+
+\begin{frame}{RQ3: They Miss in Opposite Directions}
+  \begin{columns}[c]
+    \begin{column}{.58\textwidth}
+      \includegraphics[width=\textwidth]{figures/rq3_mismatch.pdf}
+    \end{column}
+    \begin{column}{.42\textwidth}\small
+      \begin{itemize}
+        \item Mismatch type depends on the approach: $\chi^2=18.7$, $p=.0001$.
+        \item Developer \hl{kept} (47 cases): planner keeps too in 41, agent in 26.
+        \item Developer \hl{moved} (37 cases): planner moves in 12, agent in 29.
+      \end{itemize}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{RQ3: Why}
+  \begin{block}{Planner: too cautious}
+    \begin{itemize}
+      \item 24/34 misses: a \hl{missing fact}: what drove the developer is not in the build log.
+      \item 9/10 forbidden choices: developer \hl{waited} for a release that did not exist yet
+        \goal a bet under uncertainty, not a deterministic action.
+    \end{itemize}
+  \end{block}
+  \begin{block}{Agent: too eager}
+    \begin{itemize}
+      \item 21 over-adoptions: small, working fixes (median 1 file), but the maintainers chose not to make them.
+      \item When it does keep, its reasons are \hl{outside the build log}: needs Java 17 (9), newer
+        Jenkins / Spring Boot (8), javax$\to$jakarta (7).
+    \end{itemize}
+  \end{block}
+  \goal The agent finds the facts the planner's model is missing.
+\end{frame}
+
+% =====================================================================
+\section{Conclusion}
+
+\begin{frame}{Takeaways}
+  \begin{itemize}
+    \item Breaking updates have a \hl{small, closed} set of states and recoveries (RQ1)
+      \goal a planning model is feasible.
+    \item \hl{Passing the build is the easy part}: the agent did it 84/84 times, without cheating.
+    \item \hl{Choosing the strategy is the hard part}: planner and agent both $\approx$ ``always keep''.
+    \item They fail in \hl{opposite, predictable} ways: planner under-adopts, agent over-adopts.
+  \end{itemize}
+  \begin{exampleblock}{For CI (LLMOps)}
+    \begin{itemize}
+      \item Let the agent \hl{produce} the fix; gate the \hl{decision} to adopt it with a policy.
+      \item Check \hl{Java and platform requirements} before accepting an update.
+      \item Keep a \hl{silent-failure check} on agent fixes: cheap, and needed.
+    \end{itemize}
+  \end{exampleblock}
+\end{frame}
+
+\begin{frame}{Limitations and Future Work}
+  \begin{block}{Limitations}
+    \begin{itemize}\small
+      \item Developer strategies are \hl{inferred} from history; labels by LLMs (blind 2nd labeller).
+      \item 84 cases, clustered by project; one agent; one run per case (repeats on 20 cases running).
+      \item Rebuilds under emulation on a laptop; 20 timeouts were rechecked natively (all pass).
+    \end{itemize}
+  \end{block}
+  \begin{block}{Future work}
+    \begin{itemize}\small
+      \item Add the agent's facts (Java level, platform baseline) to the planning model.
+      \item Model ``wait'' with \hl{uncertainty} (probabilistic planning).
+      \item More agents (GitHub Copilot); the remaining 451 BUMP cases.
+    \end{itemize}
+  \end{block}
+\end{frame}
+
+\begin{frame}{References}
+  \scriptsize
+  \begin{itemize}
+    \item F.\ Reyes et al. \emph{BUMP: A Benchmark of Reproducible Breaking Dependency Updates.} SANER 2024.
+    \item M.\ Helmert. \emph{The Fast Downward Planning System.} JAIR 26, 2006.
+    \item D.\ McDermott et al. \emph{PDDL: The Planning Domain Definition Language.} 1998.
+    \item F.\ Reyes et al. \emph{Byam: Fixing Breaking Dependency Updates with LLMs.} Empirical Software Engineering, 2026.
+    \item A.\ Bartlett et al. \emph{PLLM: Resolving Python Dependency Conflicts with LLMs.} arXiv:2501.16191, 2025.
+    \item M.\ Alfadel et al. \emph{On the Use of Dependabot Security Pull Requests.} MSR 2021.
+  \end{itemize}
+  \vspace{3ex}
+  \normalsize\centering Code and data: \texttt{github.com/raksha-rehal/breaking\_dependencies\_pddl\_model}
+\end{frame}
+
+\end{document}
