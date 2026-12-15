@@ -1,21 +1,23 @@
 CISC 834 final presentation: speaking script
 When a Dependency Update Breaks the Build (Raksha Rehal)
 
-About 1,100 words, roughly 8 to 8.5 minutes at a relaxed pace (about 130 words a minute).
+About 1,140 words, roughly 8 to 8.5 minutes at a relaxed pace (about 130 words a minute).
 The time in brackets is a rough target for each slide. Slide 20 (References) is not read aloud.
 
 
 SLIDE 1: Title  [10 s]
-Hi everyone. My project asks what should happen when a dependency update breaks the build, and
+Hi everyone. My project asks what should happen when a library update breaks your program, and
 whether an AI agent or an automated planner makes the same call as a real developer.
 
 
-SLIDE 2: You Wake Up to a Red Build  [30 s]
-Imagine a bot like Dependabot opens a pull request overnight, updating one of your libraries,
-here Spring, from version 5 to 6. Your CI build runs, and it fails.
-Today, you could just ask an AI coding agent to make the build pass again.
-But is "make it pass" what the maintainer would actually decide? In this real case, the
-developer said no to the update, because Spring 6 needs a newer version of Java.
+SLIDE 2: Software Is Built on Other People's Code  [35 s]
+Almost every program uses libraries: code that someone else wrote and shares. Libraries keep
+changing, with bug fixes and security patches, and today bots suggest these updates automatically.
+But sometimes an update breaks the build. The build is the automatic check that compiles your
+code and runs its tests on every change. And now we can ask an AI coding agent to repair it on
+its own.
+So here's my question: is "make it work again" what a person would actually decide to do? As
+we'll see, very often, it isn't.
 
 
 SLIDE 3: The Problem  [30 s]
@@ -48,8 +50,7 @@ The agent is Claude Code, an AI that can read the project, run commands and edit
 
 
 SLIDE 7: Approach at a Glance  [15 s]
-For each case I get three answers, from the developer, the planner and the agent, all with the
-same labels, so I can compare them directly.
+For each case I get three answers: the developer's, the planner's and the agent's.
 
 
 SLIDE 8: How the Results Are Tested  [30 s]
@@ -129,7 +130,8 @@ and model waiting as a bet.
 
 
 SLIDE 18: Recommendations for CI  [20 s]
-If you use AI agents in CI: let the agent produce the fix, but let a policy or a person decide
+CI, or continuous integration, is the system that runs the build automatically. If you use AI
+agents there: let the agent produce the fix, but let a policy or a person decide
 whether to accept it. Check Java and platform requirements before accepting an update. And
 always scan agent fixes for cheating. It's cheap insurance.
 

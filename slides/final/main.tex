@@ -62,25 +62,28 @@
 % =====================================================================
 \section{Motivation}
 
-\begin{frame}{You Wake Up to a Red Build}
+\begin{frame}{Software Is Built on Other People's Code}
   \centering
-  \begin{tikzpicture}[node distance=6mm and 9mm, font=\small,
-      box/.style={draw=qblue, fill=qblue!8, rounded corners, align=center, minimum width=34mm, minimum height=11mm},
+  \begin{tikzpicture}[node distance=6mm and 6mm, font=\small,
+      box/.style={draw=qblue, fill=qblue!8, rounded corners, align=center, minimum width=27mm, minimum height=11mm},
       arr/.style={-{Latex}, qblue, very thick}]
-    \node[box] (pr) {\textbf{Bot pull request}\\ spring-context 5.3 $\to$ 6.0};
-    \node[box, right=of pr, draw=red!70!black, fill=red!8] (ci) {\textbf{CI build}\\ \textcolor{red!70!black}{$\times$ failed}};
-    \node[box, right=of ci, draw=qgreen, fill=qgreen!8] (q) {\textbf{Now what?}\\ fix it, or say no?};
-    \draw[arr] (pr) -- (ci); \draw[arr] (ci) -- (q);
+    \node[box] (app) {\textbf{Your program}\\ uses many libraries};
+    \node[box, right=of app] (up) {\textbf{A library updates}\\ v5 $\to$ v6};
+    \node[box, right=of up, draw=red!70!black, fill=red!8] (br) {\textbf{The build}\\ \textcolor{red!70!black}{$\times$ fails}};
+    \node[box, right=of br, draw=qgreen, fill=qgreen!8] (q) {\textbf{Now what?}\\ fix it, or say no?};
+    \draw[arr] (app) -- (up); \draw[arr] (up) -- (br); \draw[arr] (br) -- (q);
   \end{tikzpicture}
-  \vspace{4ex}
+  \vspace{3ex}
   \begin{itemize}
-    \item Bots like \hl{Dependabot} and \hl{Renovate} keep your libraries up to date, automatically.
-    \item Sometimes the new version \hl{breaks the build}.
-    \item Today we can ask an \hl{AI coding agent} to make it pass again.
+    \item Almost every program reuses \hl{libraries} (dependencies) written by others.
+    \item Libraries keep changing: bug fixes, security patches, new features.
+      Today, \hl{bots} propose these updates automatically.
+    \item Sometimes an update \hl{breaks the build}, the automatic check that compiles the code and runs its tests.
+    \item \hl{AI coding agents} can now be asked to repair this on their own.
   \end{itemize}
-  \vspace{2ex}
+  \vspace{1ex}
   \begin{exampleblock}{}
-    \centering But is ``make it pass'' what a maintainer would actually \hl{decide} to do?
+    \centering But is ``make it work again'' what a person would actually \hl{decide} to do?
   \end{exampleblock}
 \end{frame}
 
@@ -406,7 +409,7 @@
   \end{block}
 \end{frame}
 
-\begin{frame}{Recommendations for CI (LLMOps)}
+\begin{frame}{Recommendations for CI (Automated Build Pipelines)}
   \begin{exampleblock}{Separate fixing from deciding}
     Let the agent \hl{produce} the fix; let a \hl{policy} (or a human) decide whether to accept the update.
   \end{exampleblock}
