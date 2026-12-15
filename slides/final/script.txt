@@ -1,7 +1,7 @@
 CISC 834 final presentation: speaking script
 When a Dependency Update Breaks the Build (Raksha Rehal)
 
-About 1,140 words, roughly 8 to 8.5 minutes at a relaxed pace (about 130 words a minute).
+About 1,200 words, roughly 8.5 minutes at a relaxed pace (about 130 words a minute).
 The time in brackets is a rough target for each slide. Slide 20 (References) is not read aloud.
 
 
@@ -89,20 +89,24 @@ approaches see the same 84 cases and the same version information, and I repeate
 three times on 20 cases.
 
 
-SLIDE 13: RQ2 Findings: A Tie  [45 s]
+SLIDE 13: RQ2 Findings: A Tie  [50 s]
 The planner picks the developer's strategy 60 percent of the time, the agent 57 percent. But
 simply always saying no already gets 56 percent. McNemar's test finds no significant difference
-between the planner and the agent, p = 0.87, and neither beats always saying no. They're right on
-different cases, though.
-The agent is very good at fixing: all 124 runs built and passed, with no cheating, for about 7
-cents and a minute each. It was consistent across repeated runs, and its labels had a kappa of
-0.99.
+between the planner and the agent, p = 0.87, and neither beats always saying no.
+But they are right on different cases. The planner is best when the developer said no: it
+agreed in 41 of those 47 cases. And it does this instantly, for free, and it can explain every
+choice. The agent is best at the hands-on work: in all 124 runs, its change made the project
+compile and pass all its tests again, checked by rebuilding from scratch, without deleting or
+skipping a single test. That took about 7 cents and one minute per run, and it made the same
+choice across repeated runs.
 
 
-SLIDE 14: RQ2 Findings: What Each One Chooses  [20 s]
-This shows why. Green is the developer, blue the planner, orange the agent. The planner mostly
-says no. The agent mostly fixes forward. And developers sometimes wait for a later release,
-which neither of them does.
+SLIDE 14: RQ2 Findings: What Each One Chooses  [30 s]
+This chart shows each one's choices. Green is the developer, blue the planner, orange the agent.
+The planner says no in 66 cases, more than the developers' 47, so it's right whenever they say
+no, and wrong when they move on. The agent does the opposite: it adopts the update in 50 cases,
+and is better on build-rule failures, matching 15 of 18. And developers sometimes wait for a
+later release, which neither of them does.
 
 
 SLIDE 15: RQ3 Findings: Opposite Directions  [35 s]
