@@ -58,62 +58,147 @@
   \titlepage
 \end{frame}}
 
-\begin{frame}{Agenda}
-  \tableofcontents
+% =====================================================================
+\section{Motivation}
+
+\begin{frame}{You Wake Up to a Red Build}
+  \centering
+  \begin{tikzpicture}[node distance=6mm and 9mm, font=\small,
+      box/.style={draw=qblue, fill=qblue!8, rounded corners, align=center, minimum width=34mm, minimum height=11mm},
+      arr/.style={-{Latex}, qblue, very thick}]
+    \node[box] (pr) {\textbf{Bot pull request}\\ spring-context 5.3 $\to$ 6.0};
+    \node[box, right=of pr, draw=red!70!black, fill=red!8] (ci) {\textbf{CI build}\\ \textcolor{red!70!black}{$\times$ failed}};
+    \node[box, right=of ci, draw=qgreen, fill=qgreen!8] (q) {\textbf{Now what?}\\ fix it, or say no?};
+    \draw[arr] (pr) -- (ci); \draw[arr] (ci) -- (q);
+  \end{tikzpicture}
+  \vspace{4ex}
+  \begin{itemize}
+    \item Bots like \hl{Dependabot} and \hl{Renovate} keep your libraries up to date, automatically.
+    \item Sometimes the new version \hl{breaks the build}.
+    \item Today we can ask an \hl{AI coding agent} to make it pass again.
+  \end{itemize}
+  \vspace{2ex}
+  \begin{exampleblock}{}
+    \centering But is ``make it pass'' what a maintainer would actually \hl{decide} to do?
+  \end{exampleblock}
 \end{frame}
 
 % =====================================================================
-\section{Introduction}
+\section{Problem}
 
-\begin{frame}{The Problem}
-  \begin{itemize}
-    \item Bots (Dependabot, Renovate) open pull requests that \hl{update dependencies}.
-    \item Some updates \hl{break the build} in CI: code no longer compiles, tests fail, build rules fail.
-    \item What do developers then do? A small set of \hl{recovery strategies}:
-      \begin{itemize}
-        \item keep the old version, wait for a later release, remove the dependency,
-        \item adopt the update with build changes, or with code changes.
-      \end{itemize}
-    \item LLM repair tools only try one thing: \hl{make the new version work}.
-  \end{itemize}
-  \vspace{1ex}
-  \begin{block}{Idea}
-    Treat recovery as a \hl{planning problem}: the failing build is the initial state, a passing build
-    is the goal, and the recovery strategies are actions.
-  \end{block}
+\begin{frame}{The Problem: Fixing Is Not the Same as Deciding}
+  \begin{columns}[T]
+    \begin{column}{.5\textwidth}
+      \begin{block}{What developers can do}
+        \begin{itemize}\small
+          \item \hl{Keep} the old version (say no)
+          \item \hl{Wait} for a later release
+          \item \hl{Remove} the library
+          \item \hl{Adopt} it, changing build files
+          \item \hl{Adopt} it, changing code
+        \end{itemize}
+      \end{block}
+    \end{column}
+    \begin{column}{.5\textwidth}
+      \begin{block}{What AI repair tools do}
+        \begin{itemize}\small
+          \item Only one thing: make the \hl{new} version work.
+          \item Success = ``the build passes''.
+          \item Nobody checks whether that was the \hl{right choice}.
+        \end{itemize}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{2ex}
+  \begin{exampleblock}{My idea}
+    Recovery is a \hl{decision among a few options}, which is exactly what \hl{automated planning}
+    is built for. So: model it as a planning problem, and compare the planner with an AI agent.
+  \end{exampleblock}
 \end{frame}
+
+% =====================================================================
+\section{Questions}
 
 \begin{frame}{Research Questions}
-  \begin{block}{RQ1: States and actions}
+  \begin{block}{RQ1: What happens?}
     What failure states and recovery actions describe breaking dependency updates?
   \end{block}
-  \begin{block}{RQ2: Planner vs.\ agent vs.\ developer}
-    How often does a classical planner choose the developer's recovery strategy, and how does it
-    compare to an LLM coding agent (Claude Code)?
+  \begin{block}{RQ2: Who decides like a developer?}
+    How often does a classical planner choose the developer's recovery strategy,
+    and how does it compare to an LLM coding agent?
   \end{block}
-  \begin{block}{RQ3: Failures}
-    When the plan or the agent misses, \hl{how} does it miss, and why?
+  \begin{block}{RQ3: How do they get it wrong?}
+    When the planner or the agent misses, how does it miss, and why?
   \end{block}
-  \vspace{1ex}
-  \goal Data: \hl{BUMP} (Reyes et al., SANER 2024): 571 reproducible breaking updates, 153 Java
-  projects, a Docker image before and after each update.
 \end{frame}
 
 % =====================================================================
-\section{Approach}
+\section{Background}
 
-\begin{frame}{Pipeline}
+\begin{frame}{Dataset: BUMP}
+  \begin{columns}[T]
+    \begin{column}{.55\textwidth}
+      \begin{itemize}
+        \item \hl{BUMP} (Reyes et al., SANER 2024): \hl{571} real breaking dependency updates in
+          \hl{153} Java (Maven) projects.
+        \item 553 of the 571 updates were opened by \hl{bots}.
+        \item Each case comes with \hl{Docker images} of the project before and after the update,
+          so any fix can be rebuilt and tested.
+        \item Not included: \hl{what the developer did next}. I mined that from each project's history.
+      \end{itemize}
+    \end{column}
+    \begin{column}{.45\textwidth}
+      \centering\small
+      \begin{tabular}{lr}
+        \toprule
+        Why the build failed & Cases \\
+        \midrule
+        Code doesn't compile & 235 \\
+        Tests fail & 188 \\
+        Build rule (enforcer) & 121 \\
+        Lock file, warnings, download & 27 \\
+        \bottomrule
+      \end{tabular}
+      \vspace{2ex}
+
+      My sample: \hl{120 cases}, 86 projects.
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\begin{frame}{Background: Classical Planning in One Slide}
+  \centering
+  \begin{tikzpicture}[node distance=5mm and 14mm, font=\small,
+      st/.style={draw=qblue, fill=qblue!8, rounded corners, align=center, minimum width=26mm, minimum height=10mm},
+      arr/.style={-{Latex}, qblue, thick}]
+    \node[st, draw=red!70!black, fill=red!8] (s) {\textbf{Initial state}\\ build is broken};
+    \node[st, right=30mm of s, yshift=8mm] (a1) {keep old version\\[-0.3ex]\scriptsize cost 65};
+    \node[st, right=30mm of s, yshift=-8mm] (a2) {adopt + code changes\\[-0.3ex]\scriptsize cost 99};
+    \node[st, right=of a1, yshift=-8mm, draw=qgreen, fill=qgreen!8] (g) {\textbf{Goal}\\ build passes};
+    \draw[arr] (s) -- (a1); \draw[arr] (s) -- (a2); \draw[arr] (a1) -- (g); \draw[arr] (a2) -- (g);
+  \end{tikzpicture}
+  \vspace{2ex}
+  \begin{itemize}
+    \item A \hl{state} is a set of facts (``the code imports this library'', ``a newer version exists'').
+    \item An \hl{action} has a \hl{precondition} (when it is allowed) and a \hl{cost}.
+    \item Written in \hl{PDDL}; the \hl{Fast Downward} planner finds the cheapest plan to the goal.
+  \end{itemize}
+  \vspace{1ex}
+  \raggedright\goal The agent: \hl{Claude Code}, an AI coding agent that reads the project, runs commands and edits files.
+\end{frame}
+
+\begin{frame}{Approach at a Glance}
   \centering
   \begin{tikzpicture}[node distance=5mm and 7mm, font=\scriptsize,
       box/.style={draw=qblue, fill=qblue!8, rounded corners, align=center, minimum width=25mm, minimum height=9mm},
       arr/.style={-{Latex}, qblue, thick}]
     \node[box] (bump) {BUMP case\\(breaking update)};
-    \node[box, right=of bump] (mine) {Mine project history\\(3 months)};
+    \node[box, right=of bump] (mine) {Mine project history\\(next 3 months)};
     \node[box, right=of mine] (dev) {Developer's\\strategy};
     \node[box, below=of bump] (facts) {Facts: build log,\\Maven Central, code};
     \node[box, right=of facts] (pddl) {PDDL problem\\+ Fast Downward};
     \node[box, right=of pddl] (plan) {Planner's\\strategy};
-    \node[box, below=of facts] (docker) {Docker: failing\\project};
+    \node[box, below=of facts] (docker) {Docker: the\\broken project};
     \node[box, right=of docker] (cc) {Claude Code\\(one prompt)};
     \node[box, right=of cc] (ag) {Agent's strategy\\+ rebuild};
     \draw[arr] (bump) -- (mine); \draw[arr] (mine) -- (dev);
@@ -124,27 +209,41 @@
   \end{tikzpicture}
   \vspace{2ex}
   \begin{itemize}\small
-    \item All three strategies are coded with the \hl{same codebook} (RQ1).
-    \item Comparison is \hl{strategy level} (what was decided) and \hl{build level} (does the fix pass).
+    \item RQ1 builds the vocabulary (top row); RQ2 and RQ3 compare the three answers.
+    \item Everything is labelled with the \hl{same codebook}, so the strategies can be compared directly.
   \end{itemize}
 \end{frame}
 
 % =====================================================================
 \section{RQ1}
 
-\begin{frame}{RQ1: A Small, Closed Set of States and Actions}
+\begin{frame}{RQ1 Approach: Label What Developers Did}
+  \begin{itemize}
+    \item For each case: read the \hl{build log} (why it failed) and the project's \hl{next 3 months}
+      of history (what the developer did).
+    \item Labels from a \hl{codebook}; new labels added only when needed.
+    \item Labelled in batches of 10 until \hl{no new labels appeared} (saturation).
+    \item A second, \hl{blind} labeller re-labelled the cases to check reliability
+      (Cohen's $\kappa$: 1 = perfect agreement).
+  \end{itemize}
+  \vspace{2ex}
+  \begin{exampleblock}{Why it matters}
+    The labels become the \hl{states} and \hl{actions} of the planning model.
+  \end{exampleblock}
+\end{frame}
+
+\begin{frame}{RQ1 Findings: A Small, Closed Set}
   \begin{columns}[T]
     \begin{column}{.56\textwidth}
       \includegraphics[width=\textwidth]{figures/rq1_recoveries.pdf}\\[-1ex]
-      {\scriptsize Developer recoveries, 120 cases / 86 projects, 3-month window}
+      {\scriptsize What developers did, 120 cases, within 3 months}
     \end{column}
     \begin{column}{.44\textwidth}\small
       \begin{itemize}
-        \item \hl{21 failure states} in 9 families (runtime 31\%, API 29\%, enforcer 20\%, toolchain 11\%).
-        \item \hl{5 recovery strategies}; saturation: the last 3 batches of 10 added nothing new.
-        \item \hl{70\%} of identified recoveries did \emph{not} adopt the breaking version.
-        \item Adoption depends on BUMP category ($\chi^2$, $p=.008$).
-        \item Blind 2nd labeller: $\kappa=0.82$ (recovery), $0.79$ (state).
+        \item \hl{21 failure states} in 9 families; \hl{5 strategies}.
+        \item Saturation: the last 3 batches added \hl{nothing new}.
+        \item \hl{70\%} of developers did \emph{not} adopt the breaking version.
+        \item Blind second labeller: $\kappa=0.82$.
       \end{itemize}
     \end{column}
   \end{columns}
@@ -153,87 +252,79 @@
 % =====================================================================
 \section{RQ2}
 
-\begin{frame}[fragile]{The PDDL Model: A Two-Stage Decision}
+\begin{frame}[fragile]{RQ2 Approach (1): The Planner}
   \begin{columns}[T]
-    \begin{column}{.55\textwidth}
+    \begin{column}{.52\textwidth}
 \begin{lstlisting}
 (:action keep-old-version
- :precondition (and (uses ?p ?d) (broken ?p)
+ :precondition (and (broken ?p)
                     (not (accepted ?p ?d)))
- :effect (and (not (broken ?p)) (build-passing ?p)
+ :effect (and (build-passing ?p)
    (increase (total-cost) (cost-keep ?d))))
 
-(:action wait-for-upstream-patch
- :precondition (and (accepted ?p ?d) (broken ?p)
-                    (newer-version-available ?d))
- ...)
-
 (:action remove-dependency
- :precondition (and (accepted ?p ?d) (broken ?p)
-         (not (used-directly-in-code ?p ?d)))
+ :precondition (and (accepted ?p ?d)
+     (not (used-directly-in-code ?p ?d)))
  ...)
 \end{lstlisting}
     \end{column}
-    \begin{column}{.45\textwidth}\small
+    \begin{column}{.48\textwidth}\small
       \begin{itemize}
-        \item Stage 1: \hl{keep} or \hl{accept}; stage 2: wait / remove / adopt.
-        \item One problem file per case; facts from the \hl{build log}, \hl{Maven Central}
-          (newer release on the day of the break?) and the \hl{code} (is the library imported?).
-        \item \hl{Action costs} $= -100\ln p$, learned \hl{leave-one-project-out} per failure family.
-        \item Planner: Fast Downward, A$^*$, optimal.
+        \item One \hl{action per strategy} from RQ1, decided in two steps: keep or accept, then how.
+        \item \hl{Facts} per case: why the build failed, is a newer version out, does the code use the library?
+        \item \hl{Costs} learned from what developers in \emph{other} projects chose for the same kind of failure.
       \end{itemize}
     \end{column}
   \end{columns}
 \end{frame}
 
-\begin{frame}{The Agent: Same Task, Same Information}
+\begin{frame}{RQ2 Approach (2): The Agent, Same Task}
   \begin{itemize}
-    \item \hl{Claude Code} (Sonnet 5.5), one fixed prompt: ``recover from this breaking update the way you
-      would in a real project, so that \texttt{mvn clean test} passes''.
-    \item Budget: 30 min, 60 turns; network to Maven Central allowed.
-    \item Runs in a copy of the \hl{BUMP failing project}; the result is \hl{rebuilt in a fresh container}.
-    \item \hl{Silent-failure check}: deleted or disabled tests, \texttt{-DskipTests}, weakened enforcer rules.
-    \item Its strategy is coded with the RQ1 codebook (blind 2nd labeller: \hl{$\kappa=0.99$}, 124 runs).
+    \item \hl{Claude Code} gets one fixed prompt: ``recover from this breaking update the way you would
+      in a real project, so the build passes.''
+    \item Same limits for every case: 30 minutes, 60 steps; it may download from Maven Central.
+    \item Its fix is \hl{rebuilt from scratch} and checked for \hl{cheating}
+      (deleted or disabled tests, skipped tests, weakened build rules).
+    \item Its strategy is labelled with the \hl{same codebook} (blind second labeller: $\kappa=0.99$).
   \end{itemize}
-  \begin{exampleblock}{Fairness}
-    Same 84 cases (all RQ1 cases with an identified developer recovery). The planner sees the same
-    versions on Maven Central as the agent.
+  \begin{exampleblock}{Fair comparison}
+    Same \hl{84 cases} (every RQ1 case with a known developer strategy), same version information.
+    Repeated 3 times on 20 cases to check consistency.
   \end{exampleblock}
 \end{frame}
 
-\begin{frame}{RQ2: Who Picks the Developer's Strategy?}
+\begin{frame}{RQ2 Findings: A Tie, Near ``Always Say No''}
   \centering
-  \begin{tabular}{lcc}
+  \begin{tabular}{lc}
     \toprule
-    Same 84 cases & Matches developer & Keep vs.\ move matches \\
+    Same 84 cases & Picks the developer's strategy \\
     \midrule
-    Planner        & \textbf{50} (59.5\%) & 53 (63\%) \\
-    Agent          & \textbf{48} (57.1\%) & 54 (64\%) \\
-    Always keep    & 47 (56.0\%) & -- \\
+    Planner        & \textbf{50} (60\%) \\
+    Agent          & \textbf{48} (57\%) \\
+    Baseline: always keep the old version & 47 (56\%) \\
     \bottomrule
   \end{tabular}
   \vspace{2ex}
   \begin{itemize}
-    \item Planner vs.\ agent: McNemar $p=.87$; neither beats ``always keep''.
-    \item They are right on \hl{different cases}: both 30, only planner 20, only agent 18, neither 16.
-    \item Agent is \hl{consistent}: same strategy in all 3 runs for 17/20 repeated cases.
+    \item No significant difference between planner and agent (McNemar test, $p=.87$).
+    \item But they are right on \hl{different cases}: they agree with each other only 37/84 times.
+    \item The agent is consistent: same strategy in all 3 runs for 17/20 cases.
   \end{itemize}
-  \begin{block}{Build level}
-    \hl{124/124} agent runs build and pass their tests, \hl{0} silent shortcuts.
-    Cost: \$10.73 for 124 runs; median \$0.07, 64\,s, 6 turns per run.
+  \begin{block}{The agent can fix}
+    \hl{124/124} agent runs build and pass their tests, \hl{0} cheats. About \$0.07 and 1 minute per run.
   \end{block}
 \end{frame}
 
-\begin{frame}{RQ2: What Each One Chooses}
+\begin{frame}{RQ2 Findings: What Each One Chooses}
   \begin{columns}[c]
     \begin{column}{.62\textwidth}
       \includegraphics[width=\textwidth]{figures/rq2_choices.pdf}
     \end{column}
     \begin{column}{.38\textwidth}\small
       \begin{itemize}
-        \item The planner \hl{keeps} the old version in 66/84 cases.
-        \item The agent \hl{fixes forward} in 50/84, half of them with code changes.
-        \item Developers \hl{waited} for a later release in 10 cases; the planner never, the agent once.
+        \item The planner \hl{says no} in 66/84 cases.
+        \item The agent \hl{fixes forward} in 50/84.
+        \item Developers \hl{waited} for a later release in 10 cases; neither did.
       \end{itemize}
     \end{column}
   \end{columns}
@@ -242,73 +333,86 @@
 % =====================================================================
 \section{RQ3}
 
-\begin{frame}{RQ3: They Miss in Opposite Directions}
+\begin{frame}{RQ3 Findings: They Miss in Opposite Directions}
   \begin{columns}[c]
     \begin{column}{.58\textwidth}
       \includegraphics[width=\textwidth]{figures/rq3_mismatch.pdf}
     \end{column}
     \begin{column}{.42\textwidth}\small
+      Approach: sort every mismatch by \hl{direction}.
       \begin{itemize}
-        \item Mismatch type depends on the approach: $\chi^2=18.7$, $p=.0001$.
-        \item Developer \hl{kept} (47 cases): planner keeps too in 41, agent in 26.
-        \item Developer \hl{moved} (37 cases): planner moves in 12, agent in 29.
+        \item Planner: mostly \hl{too cautious} (said no; developer moved on).
+        \item Agent: mostly \hl{too eager} (fixed it; developer said no).
+        \item The difference is significant ($\chi^2$, $p=.0001$).
       \end{itemize}
     \end{column}
   \end{columns}
 \end{frame}
 
-\begin{frame}{RQ3: Why}
-  \begin{block}{Planner: too cautious}
+\begin{frame}{RQ3 Findings: Why}
+  \begin{block}{Planner: missing information}
     \begin{itemize}
-      \item 24/34 misses: a \hl{missing fact}: what drove the developer is not in the build log.
-      \item 9/10 forbidden choices: developer \hl{waited} for a release that did not exist yet
-        \goal a bet under uncertainty, not a deterministic action.
+      \item 24 of its 34 misses: what drove the developer is \hl{not in the build log}.
+      \item ``Wait for a later release'' is a \hl{bet on the future}; a planner that only knows
+        today's facts cannot make it.
     \end{itemize}
   \end{block}
-  \begin{block}{Agent: too eager}
+  \begin{block}{Agent: no sense of cost}
     \begin{itemize}
-      \item 21 over-adoptions: small, working fixes (median 1 file), but the maintainers chose not to make them.
-      \item When it does keep, its reasons are \hl{outside the build log}: needs Java 17 (9), newer
-        Jenkins / Spring Boot (8), javax$\to$jakarta (7).
+      \item Its extra fixes are small and work, but maintainers \hl{chose not to} make them.
+      \item When it does say no, it reads facts the planner lacks:
+        ``needs Java 17'', ``needs a newer Jenkins'', ``javax $\to$ jakarta migration''.
     \end{itemize}
   \end{block}
-  \goal The agent finds the facts the planner's model is missing.
 \end{frame}
 
 % =====================================================================
-\section{Conclusion}
+\section{Discussion}
 
 \begin{frame}{Takeaways}
-  \begin{itemize}
-    \item Breaking updates have a \hl{small, closed} set of states and recoveries (RQ1)
-      \goal a planning model is feasible.
-    \item \hl{Passing the build is the easy part}: the agent did it in 124/124 runs, without cheating.
-    \item \hl{Choosing the strategy is the hard part}: planner and agent both $\approx$ ``always keep''.
-    \item They fail in \hl{opposite, predictable} ways: planner under-adopts, agent over-adopts.
-  \end{itemize}
-  \begin{exampleblock}{For CI (LLMOps)}
-    \begin{itemize}
-      \item Let the agent \hl{produce} the fix; gate the \hl{decision} to adopt it with a policy.
-      \item Check \hl{Java and platform requirements} before accepting an update.
-      \item Keep a \hl{silent-failure check} on agent fixes: cheap, and needed.
-    \end{itemize}
+  \begin{enumerate}
+    \item Breaking updates have a \hl{small, closed} set of states and recoveries,
+      so they \hl{can} be modelled as planning.
+    \item For an AI agent, \hl{passing the build is the easy part}: 124/124, without cheating.
+    \item \hl{Choosing the right strategy is the hard part}: planner and agent are both only about as good as ``always say no''.
+    \item They fail in \hl{opposite, predictable} ways, and each has what the other lacks:
+      the planner has \hl{developer data}, the agent reads \hl{project context}.
+  \end{enumerate}
+  \vspace{2ex}
+  \begin{block}{Next step}
+    Give the planner the agent's facts (Java level, platform), and model ``wait'' as a
+    \hl{bet under uncertainty} (probabilistic planning).
+  \end{block}
+\end{frame}
+
+\begin{frame}{Recommendations for CI (LLMOps)}
+  \begin{exampleblock}{Separate fixing from deciding}
+    Let the agent \hl{produce} the fix; let a \hl{policy} (or a human) decide whether to accept the update.
+  \end{exampleblock}
+  \begin{exampleblock}{Check requirements first}
+    Before accepting an update, check \hl{Java and platform requirements}: they explain many ``no''s.
+  \end{exampleblock}
+  \begin{exampleblock}{Keep a cheating check}
+    Scan agent fixes for \hl{deleted or skipped tests} and weakened build rules. It found none here,
+    but it is cheap insurance.
   \end{exampleblock}
 \end{frame}
 
-\begin{frame}{Limitations and Future Work}
-  \begin{block}{Limitations}
-    \begin{itemize}\small
-      \item Developer strategies are \hl{inferred} from history; labels by LLMs (blind 2nd labeller).
-      \item 84 cases, clustered by project; one agent; repeats (3 runs) on 20 cases only.
-      \item Rebuilds under emulation on a laptop; 26 timeouts/failures rechecked natively (all pass).
-    \end{itemize}
+% =====================================================================
+\section{Limitations}
+
+\begin{frame}{Limitations and Threats to Validity}
+  \begin{block}{Construct: are we measuring the right thing?}
+    \small The developer's strategy is \hl{inferred from history} (3-month window); labels come from LLMs,
+    checked by a blind second labeller ($\kappa=0.82$ / $0.99$).
   \end{block}
-  \begin{block}{Future work}
-    \begin{itemize}\small
-      \item Add the agent's facts (Java level, platform baseline) to the planning model.
-      \item Model ``wait'' with \hl{uncertainty} (probabilistic planning).
-      \item More agents (GitHub Copilot); the remaining 451 BUMP cases.
-    \end{itemize}
+  \begin{block}{Internal: could something else explain the results?}
+    \small Rebuilds ran under emulation on a laptop; 26 slow builds were re-checked natively (all pass).
+    The agent saw today's versions, so the planner was given the same information.
+  \end{block}
+  \begin{block}{External: does it generalise?}
+    \small Java/Maven only; 84 cases, several from the same project; one agent (Claude Code);
+    repeats on 20 cases only. A tie ($p=.87$) is not proof that they are equal.
   \end{block}
 \end{frame}
 
@@ -323,7 +427,8 @@
     \item M.\ Alfadel et al. \emph{On the Use of Dependabot Security Pull Requests.} MSR 2021.
   \end{itemize}
   \vspace{3ex}
-  \normalsize\centering Code and data: \texttt{github.com/raksha-rehal/breaking\_dependencies\_pddl\_model}
+  \normalsize\centering Thank you! Questions?\\[1ex]
+  \small Code and data: \texttt{github.com/raksha-rehal/breaking\_dependencies\_pddl\_model}
 \end{frame}
 
 \end{document}

@@ -1,0 +1,150 @@
+CISC 834 final presentation: speaking script
+When a Dependency Update Breaks the Build (Raksha Rehal)
+
+About 1,050 words, which is roughly 8 minutes at a relaxed pace. The time in brackets is a rough
+target for each slide. Slide 19 (References) is not read aloud.
+
+
+SLIDE 1: Title  [10 s]
+Hi everyone. My project is about what should happen when a dependency update breaks the build,
+and whether an AI agent or an automated planner makes the same call as a real developer.
+
+
+SLIDE 2: You Wake Up to a Red Build  [35 s]
+Imagine this. A bot like Dependabot opens a pull request overnight to update one of your
+libraries, here Spring, from version 5 to 6. Your CI build runs, and it fails.
+Bots do this all the time to keep projects up to date, and sometimes the new version breaks
+something. Today, we can just ask an AI coding agent to make the build pass again.
+But here is my question: is "make it pass" actually what the maintainer would decide to do?
+In this real case, the developer said no to the update, because Spring 6 needs a newer Java.
+
+
+SLIDE 3: The Problem  [35 s]
+When an update breaks the build, developers have a few options. They can keep the old version,
+wait for a later release, remove the library, or adopt the new version by changing build files
+or changing code.
+AI repair tools only try one of these: make the new version work. Success means the build
+passes, and nobody checks whether that was the right choice.
+My idea is that recovery is really a decision between a few options, and that is exactly what
+automated planning is built for. So I modelled it as a planning problem and compared the
+planner with an AI agent.
+
+
+SLIDE 4: Research Questions  [25 s]
+I asked three questions.
+RQ1: what failure states and recovery actions actually happen?
+RQ2: how often does a planner pick the same strategy as the developer, and how does an AI agent
+compare?
+RQ3: when they get it wrong, how and why do they get it wrong?
+
+
+SLIDE 5: Dataset: BUMP  [30 s]
+My data is BUMP, a published benchmark of 571 real breaking updates from 153 Java projects.
+Almost all of them were opened by bots. Most broke because code no longer compiled, tests
+failed, or a build rule failed.
+Each case comes with Docker images, so any fix can be rebuilt and tested. What BUMP doesn't
+tell you is what the developer did next, so I mined that from each project's history.
+I worked with a sample of 120 cases.
+
+
+SLIDE 6: Classical Planning in One Slide  [35 s]
+A quick bit of background on planning. You describe the world as a state, made of facts like
+"the code imports this library" or "a newer version exists". You have actions, and each one
+has a precondition that says when it's allowed, and a cost. The planner finds the cheapest
+sequence of actions from the initial state, here a broken build, to the goal, a passing build.
+I wrote the model in PDDL, the standard planning language, and used the Fast Downward planner.
+On the other side, the agent is Claude Code, an AI coding agent that can read the project,
+run commands and edit files.
+
+
+SLIDE 7: Approach at a Glance  [20 s]
+Here is the whole pipeline. From each case, I get three answers: what the developer did, what
+the planner chooses, and what the agent does. Everything is labelled with the same set of
+labels, so I can compare them directly.
+
+
+SLIDE 8: RQ1 Approach  [25 s]
+For RQ1, I read each case's build log to see why it failed, and the next three months of
+project history to see what the developer did. I labelled cases in batches of ten until no new
+labels appeared. A second, independent labeller checked the labels, and we measured agreement
+with Cohen's kappa, where 1 means perfect agreement.
+
+
+SLIDE 9: RQ1 Findings  [30 s]
+The answer is that it's a small, closed set: 21 failure states and just 5 recovery strategies,
+and the last three batches added nothing new. Agreement was good, a kappa of 0.82.
+The most surprising part is that 70 percent of developers did NOT adopt the breaking version.
+Keeping the old version was by far the most common choice. So "make it work" is often not what
+developers do.
+
+
+SLIDE 10: RQ2 Approach: The Planner  [30 s]
+For RQ2, those 5 strategies became 5 planning actions. The planner first decides to keep or
+accept the update, then how to accept it. Each case gets its own facts, for example: is a newer
+version out, and does the code actually use the library? The costs come from what developers in
+other projects chose for the same kind of failure, so the planner never learns from the case
+it's being tested on.
+
+
+SLIDE 11: RQ2 Approach: The Agent  [30 s]
+The agent got the same task with one fixed prompt: recover from this update the way you would
+in a real project, so the build passes. Every case had the same time limit. Then I rebuilt
+every fix from scratch, and checked whether it cheated, for example by deleting or skipping
+tests. The comparison is fair: both see the same 84 cases with a known developer strategy,
+and the same version information. I also repeated the agent three times on 20 cases.
+
+
+SLIDE 12: RQ2 Findings: A Tie  [40 s]
+Here are the results. The planner picks the developer's strategy 60 percent of the time, and the
+agent 57 percent. But a baseline that always says no, always keeping the old version, already
+gets 56 percent.
+A McNemar test, which compares two methods on the same cases, finds no real difference between
+them. Interestingly, they're right on different cases.
+And the agent is very good at fixing: all 124 runs built and passed, with no cheating, for
+about 7 cents and one minute each. It was also consistent: the same strategy in all three runs
+for 17 of 20 cases.
+
+
+SLIDE 13: RQ2 Findings: What Each One Chooses  [25 s]
+This chart shows why. Green is the developer, blue the planner, orange the agent.
+The planner says no most of the time. The agent fixes forward most of the time. And developers
+sometimes wait for a later release, which neither of them does.
+
+
+SLIDE 14: RQ3 Findings: Opposite Directions  [30 s]
+For RQ3, I sorted every mistake by its direction. The planner's mistakes are mostly being too
+cautious: it said no when the developer moved on. The agent's mistakes are the opposite: it
+fixed the update when the developer said no. This difference is statistically significant.
+So they don't just fail, they fail in opposite, predictable ways.
+
+
+SLIDE 15: RQ3 Findings: Why  [35 s]
+Why? The planner is missing information. In most of its misses, the reason for the developer's
+decision just isn't in the build log. And waiting for a later release is a bet on the future,
+which a planner that only knows today's facts can't make.
+The agent has no sense of cost. Its extra fixes are small and they work, but the maintainers
+chose not to make them. And when the agent does say no, it gives reasons like "this needs Java
+17", which are exactly the facts my planner was missing.
+
+
+SLIDE 16: Takeaways  [30 s]
+So, four takeaways. One: breaking updates have a small set of states and recoveries, so they can
+be modelled as planning. Two: for an AI agent, passing the build is the easy part. Three:
+choosing the right strategy is the hard part, and both approaches are only about as good as
+always saying no. Four: they fail in opposite ways, and each has what the other lacks.
+The next step is to give the planner the agent's facts, and to model waiting as a bet.
+
+
+SLIDE 17: Recommendations for CI  [25 s]
+For anyone running AI agents in CI, I'd recommend three things. Separate fixing from deciding:
+let the agent produce the fix, but let a policy or a person decide whether to accept it. Check
+Java and platform requirements before accepting an update. And always scan agent fixes for
+cheating, like skipped tests. It's cheap insurance.
+
+
+SLIDE 18: Limitations and Threats to Validity  [30 s]
+Finally, some limitations. The developer's strategy is inferred from history, and the labels come
+from an AI, though an independent labeller agreed very closely. Builds ran on my laptop under
+emulation, so I re-checked the slow ones natively. And this is Java only, 84 cases, and one
+agent, so more work is needed before generalising. Also, a tie doesn't prove the two are equal.
+Thank you, I'm happy to take questions.
