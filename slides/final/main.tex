@@ -256,17 +256,27 @@
 
 \begin{frame}{RQ1 Findings: A Small, Closed Set}
   \begin{columns}[T]
-    \begin{column}{.56\textwidth}
-      \includegraphics[width=\textwidth]{figures/rq1_recoveries.pdf}\\[-1ex]
-      {\scriptsize What developers did, 120 cases, within 3 months}
+    \begin{column}{.5\textwidth}
+      \centering{\small\textbf{Why the build failed}}\\[0.3ex]
+      \includegraphics[width=\textwidth]{figures/rq1_failures.pdf}
     \end{column}
-    \begin{column}{.44\textwidth}\small
+    \begin{column}{.5\textwidth}
+      \centering{\small\textbf{What developers did (within 3 months)}}\\[0.3ex]
+      \includegraphics[width=\textwidth]{figures/rq1_recoveries.pdf}
+    \end{column}
+  \end{columns}
+  \vspace{0.5ex}
+  \begin{columns}[T]
+    \begin{column}{.5\textwidth}\footnotesize
       \begin{itemize}
-        \item \hl{21 failure states} in 9 families; \hl{5 strategies}.
-        \item Last 3 batches added \hl{nothing new}.
-        \item \hl{70\%} did \emph{not} adopt the breaking version.
-        \item Adoption \hl{depends on the failure type} ($\chi^2=11.7$, $p=.008$): enforcer failures often adopted, test failures almost never.
+        \item \hl{21 failure states} in 9 families; \hl{5 strategies}; the last 3 batches added \hl{nothing new}.
         \item Blind 2nd labeller: $\kappa=0.82$ (strategy), $0.79$ (failure state).
+      \end{itemize}
+    \end{column}
+    \begin{column}{.5\textwidth}\footnotesize
+      \begin{itemize}
+        \item \hl{70\%} did \emph{not} adopt the breaking version.
+        \item Adoption \hl{depends on the failure type} ($\chi^2=11.7$, $p=.008$): 56\% of build-rule failures adopted vs.\ 8\% of test failures.
       \end{itemize}
     \end{column}
   \end{columns}
@@ -367,7 +377,6 @@
         \item Planner: mostly \hl{too cautious} (said no; developer moved on).
         \item Agent: mostly \hl{too eager} (fixed it; developer said no).
         \item The mix of mistakes differs \hl{significantly}: $\chi^2=18.7$, $p=.0001$; over-adoption alone: Fisher $p=.0006$.
-        \item Agent accuracy by failure type: \hl{no} significant difference ($\chi^2$, $p=.08$).
       \end{itemize}
     \end{column}
   \end{columns}

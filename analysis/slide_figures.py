@@ -36,9 +36,25 @@ labels = [NAMES[r["code"]] for r in rec][::-1]; vals = [r["n"] for r in rec][::-
 cols = ["#b3b3b3" if r["code"] in ("no-response", "unclear") else DEV for r in rec][::-1]
 bars = ax.barh(labels, vals, color=cols, height=0.62, edgecolor="white", linewidth=2)
 for b, v in zip(bars, vals):
-    ax.text(v + 0.8, b.get_y() + b.get_height() / 2, f"{v}", va="center", color=INK, fontsize=10)
+    ax.text(v + 0.8, b.get_y() + b.get_height() / 2, f"{v}", va="center", color=INK, fontsize=9)
 ax.set_xlabel("cases (of 120)", color=INK2); ax.set_xlim(0, 54)
+ax.tick_params(axis="y", labelsize=8.5)
 finish(ax, fig, "rq1_recoveries")
+
+# 1b. RQ1: failure families (120 cases); violet = a different entity from developer/planner/agent
+FAM = {"runtime": "Behaviour changed", "api": "Code won't compile",
+       "enforcer": "Build rule broken", "toolchain": "Needs newer Java / tool",
+       "werror": "Warnings became errors", "resolution": "Can't download library",
+       "test": "Test setup broken", "lock": "Lock file out of date", "build": "Build plugin broken"}
+fam = rq1["failure_families"]
+fig, ax = plt.subplots(figsize=(4.4, 2.7))
+labels = [FAM[r["code"]] for r in fam][::-1]; vals = [r["n"] for r in fam][::-1]
+bars = ax.barh(labels, vals, color="#6a4ce2", height=0.62, edgecolor="white", linewidth=2)
+for b_, v in zip(bars, vals):
+    ax.text(v + 0.8, b_.get_y() + b_.get_height() / 2, f"{v}", va="center", color=INK, fontsize=9)
+ax.set_xlabel("cases (of 120)", color=INK2); ax.set_xlim(0, 44)
+ax.tick_params(axis="y", labelsize=8.5)
+finish(ax, fig, "rq1_failures")
 
 # 2. RQ2: what each chose on the same 84 cases
 order = ["keep-old-version", "adopt-with-build-changes", "adopt-with-code-changes", "wait-for-upstream-patch", "remove-dependency"]

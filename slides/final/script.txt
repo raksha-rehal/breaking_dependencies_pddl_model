@@ -67,8 +67,10 @@ developer did. I labelled in batches of ten until no new labels appeared, and a 
 independent labeller checked them.
 
 
-SLIDE 10: RQ1 Findings  [35 s]
-It's a small, closed set: 21 failure states and just 5 strategies. The two labellers agreed
+SLIDE 10: RQ1 Findings  [40 s]
+On the left is why builds failed: mostly the library's behaviour changed so tests failed, or the
+code no longer compiled. On the right is what developers did. It's a small, closed set: 21
+failure states and just 5 strategies. The two labellers agreed
 strongly, with a kappa of 0.82. The surprise: 70 percent of developers did NOT adopt the breaking
 version. And a chi-square test shows the choice depends on the type of failure, with p = 0.008:
 enforcer failures were often adopted, test failures almost never. So "make it work" is often
@@ -104,8 +106,7 @@ choice across repeated runs.
 SLIDE 14: RQ2 Findings: What Each One Chooses  [30 s]
 This chart shows each one's choices. Green is the developer, blue the planner, orange the agent.
 The planner says no in 66 cases, more than the developers' 47, so it catches almost all of their
-no's, but misses most cases where they moved on. The agent does the opposite: it adopts the update in 50 cases,
-and is better on build-rule failures, matching 15 of 18. And developers sometimes wait for a
+no's, but misses most cases where they moved on. The agent does the opposite: it adopts the update in 50 cases. And developers sometimes wait for a
 later release, which neither of them does.
 
 
@@ -113,7 +114,6 @@ SLIDE 15: RQ3 Findings: Opposite Directions  [35 s]
 For RQ3, I sorted every mistake by direction. The planner is mostly too cautious: it said no
 when the developer moved on. The agent is mostly too eager: it fixed the update when the
 developer said no. A chi-square test shows this difference is significant, with p = 0.0001.
-On the other hand, the agent's accuracy doesn't differ significantly by failure type.
 
 
 SLIDE 16: RQ3 Findings: Why  [30 s]
