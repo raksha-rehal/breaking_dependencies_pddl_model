@@ -1,148 +1,88 @@
-CISC 834 final presentation: speaking script
+CISC 834 final presentation: speaking script (Raksha's version, Dec 16)
 When a Dependency Update Breaks the Build (Raksha Rehal)
 
-About 1,230 words, roughly 8.5 to 9 minutes at a relaxed pace (about 130 words a minute).
-The time in brackets is a rough target for each slide. Slide 20 (References) is not read aloud.
+Slide 19 (References) is not read aloud.
 
 
-SLIDE 1: Title  [10 s]
-Hi everyone. My project asks what should happen when a library update breaks your program, and
-whether an AI agent or an automated planner makes the same call as a real developer.
+SLIDE 1
+Hi everyone, today I will be presenting my term project on breaking dependency updates, and my approach to the problem.
 
 
-SLIDE 2: Software Is Built on Other People's Code  [35 s]
-Almost every program uses libraries: code that someone else wrote and shares. Libraries keep
-changing, with bug fixes and security patches, and today bots suggest these updates automatically.
-But sometimes an update breaks the build. The build is the automatic check that compiles your
-code and runs its tests on every change. And now we can ask an AI coding agent to repair it on
-its own.
-So here's my question: is "make it work again" what a person would actually decide to do? As
-we'll see, very often, it isn't.
+SLIDE 2
+I'll start by providing a little motivation behind my work. Sir Isaac Newton popularized the idea that we stand on the shoulders of giants. What this means for us as computer scientists, is that our discoveries can reach further and further heights, thanks to the efforts of those who have laid the foundation for us.
+
+We see this idea reflected in almost every program that borrows the aid of libraries. However, we see that libraries often change -- whether that be a bug fix or a security patch -- so, the shoulders of our giants are unstable, and software developers must learn how to work around this problem.
 
 
-SLIDE 3: The Problem  [30 s]
-When an update breaks the build, developers have a few options: keep the old version, wait for
-a later release, remove the library, or adopt the new version by changing build files or code.
-AI repair tools only try one of these: make the new version work. Nobody checks whether that was
-the right choice.
-My idea: recovery is a decision between a few options, which is exactly what automated planning
-is built for. So I modelled it as planning, and compared the planner with an AI agent.
+SLIDE 3
+When a library update breaks a software's build, developers have a few options for repair: they can keep the old library version, wait for a later release, remove the library entirely, or adopt the new version by changing build files or code.
+
+Tossing AI agents into the mix for automatic repairs has further complicated the problem, as this is often just framed as one task: to fix the break. Thus, my work seeks to investigate how well an AI coding can actually fix a break, compared to true human repairs. These findings are compared against another AI methodology that I employ in my own research, called automated planning.
 
 
-SLIDE 4: Research Questions  [20 s]
-I asked three questions. RQ1: what failures and recoveries actually happen? RQ2: how often do a
-planner and an AI agent pick the developer's strategy? And RQ3: when they're wrong, how and why?
+SLIDE 4
+To explore this problem, my project seeks to answer three research questions. RQ1 asks what failures and recoveries actually happen. RQ2 explores how often a planner and an AI agent pick the human developer's strategy. And, RQ3 investigates how and why RQ2 discrepancies occur.
 
 
-SLIDE 5: Dataset: BUMP  [25 s]
-My data is BUMP, a published set of 571 real breaking updates from 153 Java projects, almost all
-opened by bots. Each case comes with Docker images, so any fix can be rebuilt and tested.
-What BUMP doesn't say is what the developer did next, so I mined that from each project's
-history. I sampled 120 cases.
+SLIDE 5
+The dataset I chose for this project is called BUMP, which is a published set of 571 real breaking updates from 153 Java projects. Each case comes with Docker images, so any fix can be rebuilt and tested. To check the developer's true fixes, I mine each project's history. Of the 571 cases, I sampled 120 for my project.
 
 
-SLIDE 6: Classical Planning in One Slide  [30 s]
-Quick background on planning. The world is a state made of facts, like "a newer version exists".
-Actions have a precondition, which says when they're allowed, and a cost. The planner finds the
-cheapest way from the initial state, a broken build, to the goal, a passing build. I wrote the
-model in PDDL and used the Fast Downward planner.
-The agent is Claude Code, an AI that can read the project, run commands and edit files.
+SLIDE 6
+Here's some quick background on planning. Classical planning models an environment, which has actions that an agent can take to change their state. Agents start in a defined initial state, and must satisfy a specified goal state. A "planner" takes the planning model to find the sequence of actions that will satisfy the goal. In our case, the initial state would be a broken build, and the goal would be a passing build.
 
 
-SLIDE 7: Approach at a Glance  [15 s]
-For each case I get three answers: the developer's, the planner's and the agent's.
+SLIDE 7
+Here's a quick slide on the statistical tests I used, which we learned for the Paper Debates.
 
 
-SLIDE 8: How the Results Are Tested  [30 s]
-To check my results, I used four standard tests. Cohen's kappa measures whether two independent
-labellers agree, beyond what chance would give; 1 is perfect, and above 0.8 is strong. McNemar's
-test asks, on the same cases, whether one method is right more often than another. Chi-square,
-and Fisher's exact test for small counts, ask whether two groups have a different mix of
-outcomes. I only call a result significant if p is below 0.01, which is stricter than usual.
+SLIDE 8
+Now, I'll move onto discussing my approach and findings for each research question. For RQ1, I scraped each build log to see why it failed. I also mined the following three months of development history to determine what the fix was. I used two AI agents for the labelling the fix, and calculated Cohen's kappa on their results.
 
 
-SLIDE 9: RQ1 Approach  [20 s]
-For RQ1, I read each build log to see why it failed, and three months of history to see what the
-developer did. I labelled in batches of ten until no new labels appeared, and a second,
-independent labeller checked them.
+SLIDE 9
+RQ1 found a small set of 21 failure states and just 5 recovery strategies. The two AI labellers agreed strongly, with kappas of 0.82, and 0.79 respectively.
+
+Interestingly, I found that 70 percent of developers did NOT adopt the breaking version. A chi-square test showed the choice depended on the type of failure... for example, "enforcer failures" -- which are failures caused by the breakage of a build rule -- often followed with an adoption of the new version, while test failures almost never adopt.
 
 
-SLIDE 10: RQ1 Findings  [40 s]
-On the left is why builds failed: mostly the library's behaviour changed so tests failed, or the
-code no longer compiled. On the right is what developers did. It's a small, closed set: 21
-failure states and just 5 strategies. The two labellers agreed
-strongly, with a kappa of 0.82. The surprise: 70 percent of developers did NOT adopt the breaking
-version. And a chi-square test shows the choice depends on the type of failure, with p = 0.008:
-enforcer failures were often adopted, test failures almost never. So "make it work" is often
-not what developers do.
+SLIDE 10
+For RQ2, the 5 recovery strategies were written as actions in the planning model. Each of the 120 cases informs facts about the initial state, such as "is a newer version out?" and "does the code use this library?". The cost for each action is informed by what developers in other projects chose for the same failure category. I also ensured to leave out the project that is being tested when calculating these costs, so that the planner never learns from the case it is testing.
 
 
-SLIDE 11: RQ2 Approach: The Planner  [25 s]
-For RQ2, the 5 strategies became 5 planning actions. Each case gets its own facts, like "is a
-newer version out?" and "does the code use this library?". The costs come from what developers
-in other projects chose for the same kind of failure, so the planner never learns from the case
-it's tested on.
+SLIDE 11
+For the AI coding agent, I chose Claude Code. I set up a prompt template that would be used in every case to ask the agent to recover the way the developer would have, so that the build passes. I tested every fix from scratch, using BUMP's provided Docker images, and I also checked for any cheating, like deleting tests to allow the build to pass.
+
+Both approaches used the same 84 cases and the same version information, and I repeated the coding agent three times on 20 cases.
 
 
-SLIDE 12: RQ2 Approach: The Agent  [25 s]
-The agent gets one fixed prompt: recover the way you would in a real project, so the build
-passes. I rebuilt every fix from scratch and checked for cheating, like deleting tests. Both
-approaches see the same 84 cases and the same version information, and I repeated the agent
-three times on 20 cases.
+SLIDE 12
+For RQ2, I found that the planner picked the developer's strategy 60 percent of the time, and the agent picked it 57 percent of time.
+
+Notably, the baseline of saying "no" to adoption gets it right 56 percent of the time, and McNemar's test finds no significant difference between the planner and the agent, with neither beating this baseline.
+
+However, I did find that each method excelled in different areas of the repair. The planner serves as an explainable method whenever a developer rejects adoption, and running the model is free and fast. The coding agent was good at actually executing the fix, and it consistently did so without cheating across repeated runs.
 
 
-SLIDE 13: RQ2 Findings: A Tie  [50 s]
-The planner picks the developer's strategy 60 percent of the time, the agent 57 percent. But
-simply always saying no already gets 56 percent. McNemar's test finds no significant difference
-between the planner and the agent, p = 0.87, and neither beats always saying no.
-But they are right on different cases. The planner is best when the developer said no: it
-agreed in 41 of those 47 cases. And it does this instantly, for free, and it can explain every
-choice. The agent is best at the hands-on work: in all 124 runs, its change made the project
-compile and pass all its tests again, checked by rebuilding from scratch, without deleting or
-skipping a single test. That took about 7 cents and one minute per run, and it made the same
-choice across repeated runs.
+SLIDE 13
+This chart details the choices of each party, with "green" referring to the developer's actual fix, blue being the planner, and orange being the coding agent. We can see that the planner mostly says "no" to adoption, while the agent does the opposite, and leans more to adoption. Additionally, neither method waits for a later release, which is what developers actually did in some of the cases.
 
 
-SLIDE 14: RQ2 Findings: What Each One Chooses  [30 s]
-This chart shows each one's choices. Green is the developer, blue the planner, orange the agent.
-The planner says no in 66 cases, more than the developers' 47, so it catches almost all of their
-no's, but misses most cases where they moved on. The agent does the opposite: it adopts the update in 50 cases. And developers sometimes wait for a
-later release, which neither of them does.
+SLIDE 14
+The findings for RQ3 were interesting, because both methods fail in the opposite directions. Thus, I sorted each mistake by direction, and found that the planner is too cautious about adoption, while the agent is too eager. A chi-square test showed that this difference is significant.
 
 
-SLIDE 15: RQ3 Findings: Opposite Directions  [35 s]
-For RQ3, I sorted every mistake by direction. The planner is mostly too cautious: it said no
-when the developer moved on. The agent is mostly too eager: it fixed the update when the
-developer said no. A chi-square test shows this difference is significant, with p = 0.0001.
+SLIDE 15
+The question now turns to why the agent and the planner behave like so... and the answer is that each method has access to different kinds of information. The planner misses on knowledge that is embedded in the training data of an AI agent like Claude Code, so the only information it is guided by are the statistics found in RQ1. For the agent, it optimizes for the success signal laid out in the prompt, which is for the build to pass. Most breaks also have small fixes, like renaming a method or moving a file... and these tasks are easy for an agent to perform, which also contributes to its willingness to over-adopt.
 
 
-SLIDE 16: RQ3 Findings: Why  [30 s]
-Why? The planner is missing information: the reason for the developer's choice usually isn't in
-the build log. And waiting is a bet on the future, which a planner using only today's facts
-can't make.
-The agent has no sense of cost. Its extra fixes work, but maintainers chose not to make them.
-And when it does say no, it gives reasons like "this needs Java 17", exactly the facts my
-planner was missing.
+SLIDE 16
+To recap, my project found that breaking updates have a small set of states and recoveries. For an AI agent, passing the build was easy, but choosing the right strategy was more difficult. For a planner, its choices were cautious and explainable, but it lacked context from the projects themselves. My work found that both approaches were only about as good as always saying no. They fail in opposite ways, and each has information that the other lacks.
 
 
-SLIDE 17: Takeaways  [30 s]
-So: breaking updates have a small set of states and recoveries, so they can be modelled as
-planning. For an AI agent, passing the build is the easy part. Choosing the right strategy is
-the hard part, and both approaches are only about as good as always saying no. They fail in
-opposite ways, and each has what the other lacks. Next, I'd give the planner the agent's facts,
-and model waiting as a bet.
+SLIDE 17
+This information is valuable in informing repairs, as both methods can be combined for more reliable CI. For example, an AI agent can be used to actually perform the fix, while a policy informed by a planner can decide what the fix should be, given additional context held by the LLM. This helps address the black-box decision making of AI coding agents, which is valuable in a setting where changes to code need to be explainable. My work also shows that AI coding agents should be judged based on their recovery decisions, not just on if the build passes.
 
 
-SLIDE 18: Recommendations for CI  [20 s]
-CI, or continuous integration, is the system that runs the build automatically. If you use AI
-agents there: let the agent produce the fix, but let a policy or a person decide
-whether to accept it. Check Java and platform requirements before accepting an update. And
-always scan agent fixes for cheating. It's cheap insurance.
-
-
-SLIDE 19: Limitations and Threats to Validity  [25 s]
-Some limitations: developer strategies are inferred from history, and the labels come from AI,
-though an independent labeller agreed closely. Builds ran on my laptop under emulation, so I
-re-checked the slow ones. And this is Java only, 84 cases, and one agent, so more work is
-needed before generalising.
-Thank you! I'm happy to take questions.
+SLIDE 18
+To conclude, I'd like to talk about limitations with my work. For one, the developers' recovery strategies are inferred from the mined history of three months, which in some cases is a large range of time, and in some cases is too little. BUMP is limited to Java-only projects, and my sample size was 84 cases... which means that more work needs to be done before I can confidently generalize my findings. Lastly, only one type of AI coding agent and one planner was tested, so results may vary.
