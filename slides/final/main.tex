@@ -419,49 +419,35 @@
 \end{frame}
 
 \begin{frame}{Recommendations for CI (Automated Build Pipelines)}
-  \begin{exampleblock}{Combine them: the agent fixes, a planner decides}
-    \begin{itemize}\small
-      \item The \hl{AI agent} performs the repair: it reliably makes the build pass.
-      \item A \hl{policy informed by a planner} decides \emph{what} the repair should be: keep, wait, remove or adopt.
-      \item Every planner decision is \hl{explainable}: these facts, these costs, therefore this action.
-        This counters the \hl{black-box} decisions of AI agents, where code changes must be justified.
+  \begin{exampleblock}{Combine them for more reliable CI}
+    \begin{itemize}
+      \item The \hl{AI agent} performs the fix: it reliably makes the build pass.
+      \item A \hl{policy informed by a planner} decides \emph{what} the fix should be,
+        using extra context the agent gathers from the project (e.g.\ ``needs Java 17'').
+      \item Planner decisions are \hl{explainable}: these facts, these costs, therefore this action.
+        This addresses the \hl{black-box} decisions of AI agents where code changes must be justified.
     \end{itemize}
   \end{exampleblock}
-  \begin{columns}[T]
-    \begin{column}{.33\textwidth}
-      \begin{block}{Judge decisions, not builds}
-        \footnotesize The agent passed \hl{124/124} builds but chose like the developer only \hl{57\%} of the time.
-        Evaluating agents on ``build passes'' alone hides this gap.
-      \end{block}
-    \end{column}
-    \begin{column}{.33\textwidth}
-      \begin{block}{Check requirements first}
-        \footnotesize Check \hl{Java and platform requirements} before accepting an update; they explain many ``no''s.
-      \end{block}
-    \end{column}
-    \begin{column}{.33\textwidth}
-      \begin{block}{Keep a cheating check}
-        \footnotesize Scan agent fixes for \hl{deleted or skipped tests}: none found here, but it is cheap insurance.
-      \end{block}
-    \end{column}
-  \end{columns}
+  \vspace{1ex}
+  \begin{block}{Judge agents on decisions, not just builds}
+    The agent passed \hl{124/124} builds but chose like the developer only \hl{57\%} of the time.
+    Evaluating agents on ``the build passes'' alone hides this gap.
+  \end{block}
 \end{frame}
 
 % =====================================================================
 \section{Limitations}
 
 \begin{frame}{Limitations and Threats to Validity}
-  \begin{block}{Construct: are we measuring the right thing?}
-    \small The developer's strategy is \hl{inferred from history} (3-month window); labels come from LLMs,
-    checked by a blind second labeller ($\kappa=0.82$ / $0.99$).
+  \begin{block}{The developer's strategy is inferred}
+    \small Mined from \hl{3 months} of project history after the break: too long for some cases, too short for others.
   \end{block}
-  \begin{block}{Internal: could something else explain the results?}
-    \small Rebuilds ran under emulation on a laptop; 26 slow builds were re-checked natively (all pass).
-    The agent saw today's versions, so the planner was given the same information.
+  \begin{block}{Generalising the findings}
+    \small BUMP is \hl{Java-only}, and the comparison uses \hl{84 cases}, several from the same project.
+    More data is needed before generalising.
   \end{block}
-  \begin{block}{External: does it generalise?}
-    \small Java/Maven only; 84 cases, several from the same project; one agent (Claude Code);
-    repeats on 20 cases only. A tie ($p=.87$) is not proof that they are equal.
+  \begin{block}{One agent, one planner}
+    \small Only \hl{Claude Code} and \hl{Fast Downward} were tested; other agents or planning models may behave differently.
   \end{block}
 \end{frame}
 
