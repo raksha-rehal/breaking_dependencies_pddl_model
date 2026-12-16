@@ -419,16 +419,32 @@
 \end{frame}
 
 \begin{frame}{Recommendations for CI (Automated Build Pipelines)}
-  \begin{exampleblock}{Separate fixing from deciding}
-    Let the agent \hl{produce} the fix; let a \hl{policy} (or a human) decide whether to accept the update.
+  \begin{exampleblock}{Combine them: the agent fixes, a planner decides}
+    \begin{itemize}\small
+      \item The \hl{AI agent} performs the repair: it reliably makes the build pass.
+      \item A \hl{policy informed by a planner} decides \emph{what} the repair should be: keep, wait, remove or adopt.
+      \item Every planner decision is \hl{explainable}: these facts, these costs, therefore this action.
+        This counters the \hl{black-box} decisions of AI agents, where code changes must be justified.
+    \end{itemize}
   \end{exampleblock}
-  \begin{exampleblock}{Check requirements first}
-    Before accepting an update, check \hl{Java and platform requirements}: they explain many ``no''s.
-  \end{exampleblock}
-  \begin{exampleblock}{Keep a cheating check}
-    Scan agent fixes for \hl{deleted or skipped tests} and weakened build rules. It found none here,
-    but it is cheap insurance.
-  \end{exampleblock}
+  \begin{columns}[T]
+    \begin{column}{.33\textwidth}
+      \begin{block}{Judge decisions, not builds}
+        \footnotesize The agent passed \hl{124/124} builds but chose like the developer only \hl{57\%} of the time.
+        Evaluating agents on ``build passes'' alone hides this gap.
+      \end{block}
+    \end{column}
+    \begin{column}{.33\textwidth}
+      \begin{block}{Check requirements first}
+        \footnotesize Check \hl{Java and platform requirements} before accepting an update; they explain many ``no''s.
+      \end{block}
+    \end{column}
+    \begin{column}{.33\textwidth}
+      \begin{block}{Keep a cheating check}
+        \footnotesize Scan agent fixes for \hl{deleted or skipped tests}: none found here, but it is cheap insurance.
+      \end{block}
+    \end{column}
+  \end{columns}
 \end{frame}
 
 % =====================================================================
